@@ -50,3 +50,8 @@ nav a[aria-current],.desk-link,.radar a,.audit-panel a{color:var(--accent);text-
 nav{flex-wrap:wrap;height:auto;gap:4px}
 nav a,nav button{font-size:14px;padding-inline:5px}
 }
+
+/* Keep foreground and fill in the same contrast pair throughout hover. */
+.data-tools button,#studio{transition:border-color .15s,transform .15s}
+.data-tools button:hover:not(:disabled),#studio:hover:not(:disabled){transform:translateY(-1px)}
+@media(prefers-reduced-motion:reduce){.data-tools button:hover:not(:disabled),#studio:hover:not(:disabled){transform:none}}
