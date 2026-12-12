@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-edition="archive"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana spike research | Peak Receipt</title>
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./release.css"><link rel="stylesheet" href="./desk.css">
+<script type="module" src="./radar.js"></script></head><body>
+<header class="masthead"><div class="shell masthead-inner"><a class="brand" href="./"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Peak Receipt</a>
+<nav aria-label="Sections"><a href="./">Research</a><a href="./method.html">Method</a><a href="https://github.com/DEDQ3E/peak-receipt">Full app on GitHub ↗</a></nav></div></header>
+<main class="shell radar">
+<p class="credit">Interactive archive · 750 Solana spikes · Fixed December 2026 edition · <a href="https://github.com/DEDQ3E/peak-receipt#run-locally">Run the live scanner locally</a></p><p class="eyebrow" id="stamp">SOLANA / ONCHAIN</p><h1 id="question">Which spikes held up?</h1>
+<p id="lead" role="status">Reading pool observations…</p>
+<div id="study-plot" hidden><h2>After the high</h2><p id="interpret"></p><div id="strata"></div><small>Median change from the high to the exact closing minute. Each column uses only available closes. Sample sizes vary.</small></div>
+<details id="selection"><summary>How were these spikes selected?</summary><p id="rules"></p><p id="missing"></p><a href="./method.html">Read the formula and limitations</a></details>
+<div class="data-tools">
+<label>Find a pair<input id="filter" type="search" placeholder="Symbol or pool"></label>
+<label>Exchange<select id="exchange"><option value="">All DEXs</option></select></label>
+<label>Minimum spike<select id="threshold"><option value="0">All</option><option value="5">5%</option><option value="10">10%</option><option value="25">25%</option></select></label>
+<label>Sort by<select id="rank"><option value="gain">Largest spike</option><option value="minute">Latest</option><option value="sold">Most sold near high</option><option value="drop">Steepest 15m fall</option></select></label>
+<button id="csv">Export CSV</button><button id="copy-view">Copy view</button></div>
+<p id="summary" role="status"></p><section id="detail" class="audit-panel" hidden tabindex="-1"></section><div class="table-wrap">
+<table><caption>Select a pair to inspect the recorded minute and its follow-up prices.</caption>
+<thead><tr><th>Market / DEX</th><th>Peak minute UTC</th><th>Spike</th><th>Sold near high</th><th>Share</th><th>Txs</th><th>+15m vs high</th></tr></thead>
+<tbody id="results"></tbody></table></div>
+<div class="data-tools"><button id="back">Previous</button><span id="page"></span><button id="next">Next</button><button id="reload">Reload snapshot</button></div>
+<p class="credit">USD · Within 5% of the minute high · ≥ indicates partial coverage · Missing values shown as N/A. <a href="https://www.geckoterminal.com/">Source: GeckoTerminal</a></p>
+</main></body></html>
