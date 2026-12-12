@@ -42,7 +42,7 @@ export function updateEvidence(series,bar,coverage,band){
   const stats=coverage?evidence(bar,coverage,band):null;
   active={series,bar,stats,band,flow:Array(60).fill(0)};
   if(newBar)void loadCloses(active);
-  $('studio').disabled=!stats?.legs;
+  $('studio').disabled=!stats?.legs || (!stats.complete && !stats.sold);
   $('fingerprint').replaceChildren();
   $('sensitivity').textContent='';
   if(!stats?.legs){
@@ -51,7 +51,7 @@ export function updateEvidence(series,bar,coverage,band){
   }
   $('audit-finding').textContent=stats.sold>0?
     (stats.complete?'':'Partial history · ')+money(stats.sold)+' sold within '+band+'% of the high across '+stats.tx+' distinct transaction'+(stats.tx===1?'':'s')+' in '+stats.seconds+' active second'+(stats.seconds===1?'':'s')+'. The largest transaction accounted for '+(stats.concentration*100).toFixed(1)+'% of this observed amount.':
-    'No observed sales within '+band+'% of the high.';
+    !stats.complete?'Incomplete history. No qualifying sales in the returned portion.':'No observed sales within '+band+'% of the high.';
   for(const t of coverage.trades)if(t.side==='sell'&&t.price>=bar[2]*(1-band/100)){
     const index=Math.floor(t.time-bar[0]);
     if(index>=0&&index<60)active.flow[index]+=t.usd;
@@ -86,7 +86,7 @@ async function venues(){
       const el=make('div',''),name=make(result.href?'a':'strong',result.name+' · '+result.dex);
       if(result.href)name.href=result.href;
       const stats=result.trades?evidence(bar,result.trades,active.band):null;
-      el.append(name,make('span',result.reserve==null?'Unknown reserves':money(result.reserve)+' reserves'),make('strong',result.error||(stats.sold==null?'No data':(stats.complete?'':'≥ ')+money(stats.sold)+' sold')));
+      el.append(name,make('span',result.reserve==null?'Unknown reserves':money(result.reserve)+' reserves'),make('strong',result.error||(!stats.complete&&!stats.sold?'Partial':stats.sold==null?'No data':(stats.complete?'':'≥ ')+money(stats.sold)+' sold')));
       box.append(el);
     }
   }catch(e){message(e.message);}

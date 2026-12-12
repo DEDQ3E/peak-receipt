@@ -26,6 +26,12 @@ try{
     await p.waitForSelector('#results a',{timeout:9000});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     console.log(width,await p.innerText('#summary'));
+    const partialRows=p.locator('#results tr').filter({hasText:'Partial'});
+    assert.ok(await partialRows.count()>0,'Archive must label truncated observations');
+    await partialRows.first().locator('a').click();
+    assert.match(await p.innerText('#detail'),/Partial trade history/);
+    assert.doesNotMatch(await p.innerText('#detail'),/at least .0[.]00/i);
+    await p.click('#detail button');
     await p.locator('#results a').first().click();await p.waitForSelector('#detail a');
     const detail=new URL(await p.locator('#detail a').first().getAttribute('href'));
     assert.equal(detail.origin,'https://peak-receipt.onrender.com');

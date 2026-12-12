@@ -361,14 +361,18 @@ function renderReceipt() {
     ui['case-context'].textContent=percent.format(result.share*100)+'% of sell volume traded within '+band+'% of the one-minute high. '+result.count+' qualifying '+(result.count===1?'sale':'sales')+' in '+series.symbol+' / '+series.quote+'.';
   }
   ui.confidence.textContent=coverage ? (coverage.complete?'Coverage: all returned pages':'Limited coverage: lower bounds only')+' · '+coverage.trades.filter(t=>t.flagged).length+' flagged legs' : 'Coverage unavailable';
-  if(coverage && !coverage.trades.length) ui['sale-title'].textContent='No swaps returned.';
+  const unknown=coverage && !coverage.complete && !result.count;
+  if(unknown || (coverage && !coverage.trades.length)){
+    ui['sale-title'].textContent=unknown?'Incomplete trade history.':'No swaps returned.';
+    ui['case-context'].textContent='Near-high sales cannot be determined from the returned trades.';
+  }
   ui['save-report'].disabled=!coverage?.trades.length;
   ui['minute-label'].textContent = shortTime(candle[0]) + ' UTC';
-  ui.sold.textContent = coverage?.trades.length ? lower + money(result.sold) : '—';
-  ui.count.textContent = coverage ? lower + result.count + (result.count === 1 ? ' sell' : ' sells') + ' in the selected minute' : '';
+  ui.sold.textContent = coverage?.trades.length && !unknown ? lower + money(result.sold) : '—';
+  ui.count.textContent = coverage && !unknown ? lower + result.count + (result.count === 1 ? ' sell' : ' sells') + ' in the selected minute' : '';
   ui.high.textContent = price(result.high);
   ui.change.textContent = '+' + percent.format(change) + '%';
-  ui['sell-total'].textContent = coverage?.trades.length ? lower + money(result.total) : '—';
+  ui['sell-total'].textContent = coverage?.trades.length && (coverage.complete||result.total) ? lower + money(result.total) : '—';
   ui.share.textContent = result.share === null ? '—' : percent.format(result.share * 100) + '%';
   ui['band-value'].textContent = band + '% below high';
   styleRange(ui.band);
@@ -378,7 +382,7 @@ function renderReceipt() {
     ? result.swapCount + ' swaps · ' + (coverage.complete ? 'all trade pages returned' : 'partial data, totals are lower bounds')
     : 'Loading swaps…');
   ui['retry-trades'].hidden = !tradeError;
-  ui.export.disabled = ui['brief-copy'].disabled = !coverage;
+  ui.export.disabled = ui['brief-copy'].disabled = !coverage?.trades.length || unknown;
   ui['share-fill'].style.width=100*(result.share ?? 0)+'%';
   ui['share-fill'].parentElement.hidden=result.share===null;
   for (const button of ui.presets.children) {

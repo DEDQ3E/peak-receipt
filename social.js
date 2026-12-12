@@ -3,7 +3,7 @@ import {money,utcMinute} from './public/charts.js';
 
 export function renderCard(series,minute,result,band) {
   const name=(series.symbol+' / '+series.quote).replace(/[<>&"']/g,'').slice(0,39);
-  const title=result.swapCount ? (result.complete?'':'At least ')+money(result.sold)+' sold near the high' : 'No observed swaps';
+  const title=!result.complete&&!result.sold?'Incomplete trade history':result.swapCount ? (result.complete?'':'At least ')+money(result.sold)+' sold near the high' : 'No observed swaps';
   const lines=[
     [74,28,'#56e4c1','PEAK RECEIPT   /   SOLANA'],
     [175,46,'#e9f0f3',name],

@@ -38,7 +38,8 @@ function cohorts(){
 function draw(){
   if(!data)return;
   const term=$('filter').value.trim().toLowerCase(),dex=$('exchange').value,rank=$('rank').value;
-  const key=r=>rank==='drop'?(r.after[2]==null?-Infinity:-r.after[2]):r[rank]??-Infinity;
+  if(archive)$('detail').hidden=true;
+  const key=r=>rank==='sold'&&!r.complete?-Infinity:rank==='drop'?(r.after[2]==null?-Infinity:-r.after[2]):r[rank]??-Infinity;
   rows=data.rows.filter(r=>(r.name+' '+r.pool).toLowerCase().includes(term)&&(!dex||r.dex===dex)&&r.gain>=Number($('threshold').value)).sort((a,b)=>key(b)-key(a));
   const qs=new URLSearchParams();
   for(const id of filters)if($(id).value)qs.set(id,$(id).value);
@@ -50,6 +51,8 @@ function draw(){
   $('page').textContent=(page+1)+' / '+pages;
   $('csv').disabled=!rows.length;
   $('summary').textContent=rows.length?rows.length+' observations across '+new Set(rows.map(r=>r.pool)).size+' pools':'No matching observations. Check filters or refresh.';
+  const partial=rows.filter(r=>!r.complete).length;
+  if(partial)$('summary').textContent+=' · '+partial+' with incomplete trades. Open the pair for observed sales.';
   for(const r of rows.slice(page*20,page*20+20)){
     const row=make('tr',''),a=make('a',r.name),first=make('td','');
     const end=study?r.minute+60*16:data.end;
@@ -65,15 +68,15 @@ function draw(){
         const close=make('button','Close observation');close.onclick=()=>{box.hidden=true;a.focus();};
         box.hidden=false;
         box.replaceChildren(make('h2',r.name+' · '+utcMinute(r.minute)),
-          make('p',pct(r.gain)+' from open to high. '+(r.sold==null?'No priced swaps.':(r.complete?'':'At least ')+money(r.sold)+' sold near the high across '+r.tx+' observed transactions in '+r.seconds+' active seconds.')),
+          make('p',pct(r.gain)+' from open to high. '+(!r.complete?'Partial trade history. The study checks up to two pages per event. Inspect minute trades to check up to eight.':r.sold==null?'No priced swaps.':money(r.sold)+' sold near the high across '+r.tx+' observed transactions in '+r.seconds+' active seconds.')),
           make('p',horizons.map((m,i)=>'+'+m+' min '+pct(r.after[i])).join('   /   ')),
-          make('p',r.flagged+' flagged legs. Excluding them at the same high: '+(r.clean==null?'N/A':money(r.clean))+'.'),
+          make('p',!r.complete?'Excluded from sell-share groups. Follow-up prices come from independent candles.':r.flagged+' flagged legs. Excluding them at the same high: '+(r.clean==null?'N/A':money(r.clean))+'.'),
           inspect,document.createTextNode('  ·  '),src,make('p',''),close);
         box.focus();box.scrollIntoView({block:'center'});
       };
     }
     first.append(a,make('small',r.dex));row.append(first);
-    for(const text of [utcMinute(r.minute).slice(5,16),pct(r.gain),r.sold==null?'N/A':(r.complete?'':'≥ ')+money(r.sold),r.share==null?'N/A':(100*r.share).toFixed(1)+'%',r.tx==null?'N/A':(r.complete?'':'≥ ')+r.tx,pct(r.after[2])])row.append(make('td',text));
+    for(const text of [utcMinute(r.minute).slice(5,16),pct(r.gain),!r.complete?'Partial':r.sold==null?'N/A':money(r.sold),r.share==null?'N/A':(100*r.share).toFixed(1)+'%',!r.complete||r.tx==null?'N/A':r.tx,pct(r.after[2])])row.append(make('td',text));
     $('results').append(row);
   }
 }
@@ -100,7 +103,7 @@ async function load(){
     $('missing').textContent=study?data.errors.length+' failed requests or skipped pools. Captured '+utcMinute(data.at/1000):data.missing.length+' unavailable pools. '+data.missing.map(m=>m.name+' · '+m.reason).join(' ');
     if(!study){
       const top=data.rows[0];
-      $('lead').textContent=top?top.name+' had the largest one-minute rise ('+pct(top.gain)+'). '+(top.sold==null?'No reported swaps.':(top.complete?'':'At least ')+money(top.sold)+' sold within 5% of its high.'):'No active markets returned. Check coverage below.';
+      $('lead').textContent=top?top.name+' had the largest one-minute rise ('+pct(top.gain)+'). '+(!top.complete?'Trade coverage is partial. Open the pair to inspect observed sales.':top.sold==null?'No reported swaps.':(top.complete?'':'At least ')+money(top.sold)+' sold within 5% of its high.'):'No active markets returned. Check coverage below.';
     }
     draw();
   }catch(e){$('stamp').textContent=(old?'STALE / showing earlier data · ':'Unavailable · ')+e.message;}
@@ -113,7 +116,8 @@ $('copy-view').onclick=async()=>{try{await navigator.clipboard.writeText(locatio
 $('csv').onclick=()=>{
   const keys=['name','pool','dex','minute','gain','sold','total','share','tx','seconds','concentration','flagged','clean','cleanShare','complete','legs'];
   const cell=x=>'"'+(typeof x==='string'&&/^[\s=+@-]/.test(x)?"'":'')+String(x??'').replaceAll('"','""')+'"';
-  const lines=[[...keys,...horizons.map(m=>'after_'+m+'m_pct'),'source'].join(','),...rows.map(r=>[...keys.map(k=>r[k]),...r.after,'https://www.geckoterminal.com/solana/pools/'+r.pool].map(cell).join(','))];
+  const sensitiveToGaps=new Set(['sold','total','share','tx','seconds','concentration','flagged','clean','cleanShare']);
+  const lines=[[...keys,...horizons.map(m=>'after_'+m+'m_pct'),'source'].join(','),...rows.map(r=>[...keys.map(k=>!r.complete&&sensitiveToGaps.has(k)?null:r[k]),...r.after,'https://www.geckoterminal.com/solana/pools/'+r.pool].map(cell).join(','))];
   const a=make('a','');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}));a.download='peak-receipt-'+data.end+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 };
 $('csv').disabled=true;$('back').disabled=true;$('next').disabled=true;
