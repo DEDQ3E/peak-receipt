@@ -1,0 +1,1 @@
+export default [{ignores:['dist/**','public/wallet-standard.js']},{files:['**/*.js','**/*.mjs'],rules:{'no-unreachable':'error','no-dupe-keys':'error','no-duplicate-case':'error','no-constant-binary-expression':'error','no-func-assign':'error','no-unsafe-finally':'error','no-self-assign':'error','no-async-promise-executor':'error','no-dupe-args':'error'}}];

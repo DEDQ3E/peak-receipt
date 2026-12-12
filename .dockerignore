@@ -1,0 +1,10 @@
+**
+!public/
+!public/**
+!package*.json
+!server.js
+!weekly.js
+!coingecko.js
+!profile.js
+!social.js
+!wallet-standard.LICENSE

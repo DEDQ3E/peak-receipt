@@ -1,0 +1,52 @@
+.masthead-inner{flex-wrap:wrap}
+nav a[aria-current],.desk-link,.radar a,.audit-panel a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.audit-panel,.radar #study-plot,#share-studio{padding:clamp(16px,2vw,30px);background:var(--panel);border:1px solid var(--line);margin-block:20px}
+.audit-head,.data-tools,#venue-rows>div,.audit-scale,.replay{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.data-tools{justify-content:flex-start;align-items:end;margin:18px 0}
+.data-tools label{display:grid;gap:6px;max-width:100%;font-size:14px;color:var(--muted)}
+.data-tools :is(input,select,button),#speed,#alert-level{min-height:42px;border:1px solid var(--line);padding:8px 12px;font-size:15px;max-width:100%;min-width:0;background:var(--bg);color:var(--text);border-radius:4px}
+.data-tools button,#studio{border-color:var(--accent);color:var(--accent)}
+.data-tools button:hover,#studio:hover{background:var(--accent);color:#091820}
+.light .data-tools button:hover,.light #studio:hover{color:white}
+.audit-panel p,.radar p,#life-info{margin:12px 0;line-height:1.55}
+#audit-finding,#lead{font-size:clamp(18px,1.7vw,23px);max-width:73ch}
+#fingerprint{height:66px;display:grid;grid-template-columns:repeat(60,1fr);align-items:end;gap:2px;border-bottom:1px solid var(--line);margin-top:22px}
+#fingerprint i{height:4px;background:var(--line)}
+#fingerprint .filled{background:var(--accent)}
+.audit-scale,.credit,#sensitivity,#outcome-note,#venue-info,#life-info,.radar small,.radar caption{color:var(--muted);font-size:14px}
+.audit-scale{margin-top:6px;gap:4px;font:12px var(--mono)}
+#outcomes{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;border-block:1px solid var(--line)}
+#outcomes div{padding:12px 0;font-size:14px;color:var(--muted)}
+#outcomes strong{display:block;color:var(--text);font:clamp(14px,1.6vw,22px) var(--mono);margin-top:5px}
+#outcomes .up{color:var(--accent)}#outcomes .down{color:var(--loss)}
+#venue-rows>div{border-bottom:1px solid var(--line);padding:12px 0}
+:is(#life,#venues,#selection) summary{cursor:pointer;color:var(--accent);padding-block:12px;font-size:16px}
+#life-chart{width:100%;height:auto;cursor:crosshair}
+#share-studio{width:min(92vw,850px);margin:auto;color:var(--text);max-height:92vh;overflow:auto}
+#preview{width:100%;max-height:52vh;object-fit:contain}
+.radar{max-width:1180px;padding-block:36px}
+.radar h1{font-size:clamp(30px,4vw,48px)}
+.radar .table-wrap{overflow:auto;max-width:100%}
+.radar table{width:100%;min-width:820px;text-align:right}
+.radar th,.radar td{padding:12px 10px;text-align:right}
+.radar :is(td,th):first-child,.radar caption{text-align:left}
+.radar td:first-child{max-width:245px;white-space:normal}
+.radar small{display:block;margin-block:6px}
+#strata{display:grid;grid-template-columns:1.32fr repeat(4,1fr);font:16px var(--mono);margin:18px 0}
+#strata>*{padding:12px 5px;border-top:1px solid var(--line);min-width:0}
+#strata strong{font:600 15px var(--body)}
+#strata i{display:block;height:4px;background:var(--loss)}
+#strata i.positive{background:var(--accent)}
+#alerts{font-size:15px;padding:12px 0;border-bottom:1px solid var(--line)}
+#alerts button{margin-left:10px}
+.replay #second{flex:1;min-width:130px}
+@media(max-width:760px){
+#outcomes{grid-template-columns:repeat(2,1fr)}
+.radar #study-plot{padding:10px}
+#strata{font-size:12px}#strata>*{padding:10px 1px}
+#strata strong,#strata small{font-size:12px}
+.radar .data-tools label,.radar .data-tools select{width:100%}
+.audit-scale{font-size:11px}
+nav{flex-wrap:wrap;height:auto;gap:4px}
+nav a,nav button{font-size:14px;padding-inline:5px}
+}

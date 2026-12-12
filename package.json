@@ -1,0 +1,32 @@
+{
+  "name": "peak-receipt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test",
+    "pages": "node scripts/pages.mjs",
+    "study": "node --env-file-if-exists=.env scripts/study.mjs",
+    "capture": "node --env-file-if-exists=.env scripts/capture.js",
+    "verify": "eslint . && tsc --allowJs --checkJs --noEmit --target es2022 --module nodenext public/analysis.js public/evidence.js coingecko.js weekly.js && node scripts/build.js && node --test && node scripts/browser.mjs && node scripts/pages.mjs && node scripts/edition.mjs",
+    "verify:live": "node --env-file-if-exists=.env scripts/live.mjs",
+    "build": "node scripts/build.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "axe-core": "^4.14.1",
+    "eslint": "^9.39.5",
+    "lighthouse": "^13.8.0",
+    "playwright": "^1.66.0",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
