@@ -1,8 +1,10 @@
 # Peak Receipt
 
-[Explore the interactive study](https://dedq3e.github.io/peak-receipt/) · [Verification](https://github.com/DEDQ3E/peak-receipt/actions/workflows/verify.yml) · [Deploy the full app on Render](https://render.com/deploy?repo=https://github.com/DEDQ3E/peak-receipt)
+**[Open Peak Receipt](https://peak-receipt.onrender.com/)** · [Live scanner](https://peak-receipt.onrender.com/scanner) · [Research](https://peak-receipt.onrender.com/research)
 
-The GitHub Pages edition is a frozen research publication with filters, observation details and CSV export. Use the Node app for live scanner results, wallet profiles and transaction-level verification.
+The free server may take a minute to wake up. While it starts, [explore the interactive study](https://dedq3e.github.io/peak-receipt/) · [Verification](https://github.com/DEDQ3E/peak-receipt/actions/workflows/verify.yml) · [Deploy the full app on Render](https://render.com/deploy?repo=https://github.com/DEDQ3E/peak-receipt)
+
+The GitHub Pages edition is a frozen research publication with filters, observation details and CSV export. Select any pair, then choose **Inspect minute trades** to check the original pool, UTC minute and 5% price band in the live app. No wallet is needed to read the data.
 
 Peak Receipt checks how much was sold near a one-minute price high in a single Solana liquidity pool. It is built for Long Tail's Analytics, Data & Media track.
 

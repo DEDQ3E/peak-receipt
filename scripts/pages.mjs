@@ -12,12 +12,12 @@ await writeFile(out+'release.css',(await read('release.css')).replaceAll('/fonts
 const repo='https://github.com/DEDQ3E/peak-receipt';
 const html=(await read('radar.html')).replace('<html lang="en">','<html lang="en" data-edition="archive">')
  .replaceAll('href="/','href="./').replace('src="/radar.js','src="./radar.js')
- .replace(/<nav .*?<\/nav>/,'<nav aria-label="Sections"><a href="./">Research</a><a href="./method.html">Method</a><a href="'+repo+'">Full app on GitHub ↗</a></nav>')
+ .replace(/<nav .*?<\/nav>/,'<nav aria-label="Sections"><a href="https://peak-receipt.onrender.com/">Live app ↗</a><a href="./">Research</a><a href="./method.html">Method</a><a href="'+repo+'">GitHub ↗</a></nav>')
  .replace('href="./method"','href="./method.html"')
  .replace('Open a pair to inspect the exact minute and Solana transactions.','Select a pair to inspect the recorded minute and its follow-up prices.')
  .replace('Refresh data','Reload snapshot')
  .replace('<div class="table-wrap">','<section id="detail" class="audit-panel" hidden tabindex="-1"></section><div class="table-wrap">')
- .replace('<p class="eyebrow"','<p class="credit">Interactive archive · 750 Solana spikes · Fixed December 2026 edition · <a href="'+repo+'#run-locally">Run the live scanner locally</a></p><p class="eyebrow"');
+ .replace('<p class="eyebrow"','<p class="credit">Interactive archive · 750 Solana spikes · Fixed December 2026 edition · <a href="https://peak-receipt.onrender.com/scanner">Open live scanner ↗</a></p><p class="eyebrow"');
 await writeFile(out+'index.html',html);
 await writeFile(out+'method.html',(await read('method.html')).replaceAll('href="/','href="./').replaceAll('href="./?case=sad&amp;band=5"','href="'+repo+'#reproduce-the-lead-finding"').replaceAll('href="./?case=pistacio&amp;band=5"','href="'+repo+'#reproduce-the-lead-finding"').replace('href="./method"','href="./method.html"').replace('<a href="./status">API status</a>','<a href="'+repo+'">Full app</a>'));
 await writeFile(out+'.nojekyll','');

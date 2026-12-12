@@ -27,6 +27,10 @@ try{
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     console.log(width,await p.innerText('#summary'));
     await p.locator('#results a').first().click();await p.waitForSelector('#detail a');
+    const detail=new URL(await p.locator('#detail a').first().getAttribute('href'));
+    assert.equal(detail.origin,'https://peak-receipt.onrender.com');
+    assert.ok(detail.searchParams.get('pool') && detail.searchParams.get('minute'));
+    assert.equal(detail.searchParams.get('band'),'5');
     await p.click('#detail button');await p.click('#next');
     await p.click('nav a[href="./method.html"]');await p.waitForSelector('h2');
     await p.close();

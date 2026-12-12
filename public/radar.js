@@ -55,10 +55,12 @@ function draw(){
     const end=study?r.minute+60*16:data.end;
     a.href='/?'+new URLSearchParams({pool:r.pool,end,minute:r.minute,minutes:60,chart:'1m',band:5});
     if(archive){
+      const live=new URL(a.getAttribute('href'),'https://peak-receipt.onrender.com').href;
       a.href='https://www.geckoterminal.com/solana/pools/'+r.pool;
       a.onclick=event=>{
         event.preventDefault();
         const box=$('detail');
+        const inspect=make('a','Inspect minute trades ↗');inspect.href=live;
         const src=make('a','View pool on GeckoTerminal ↗');src.href=a.href;
         const close=make('button','Close observation');close.onclick=()=>{box.hidden=true;a.focus();};
         box.hidden=false;
@@ -66,7 +68,7 @@ function draw(){
           make('p',pct(r.gain)+' from open to high. '+(r.sold==null?'No priced swaps.':(r.complete?'':'At least ')+money(r.sold)+' sold near the high across '+r.tx+' observed transactions in '+r.seconds+' active seconds.')),
           make('p',horizons.map((m,i)=>'+'+m+' min '+pct(r.after[i])).join('   /   ')),
           make('p',r.flagged+' flagged legs. Excluding them at the same high: '+(r.clean==null?'N/A':money(r.clean))+'.'),
-          src,make('p',''),close);
+          inspect,document.createTextNode('  ·  '),src,make('p',''),close);
         box.focus();box.scrollIntoView({block:'center'});
       };
     }
