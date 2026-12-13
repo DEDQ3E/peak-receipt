@@ -21,12 +21,12 @@ p{max-width:75ch} h1,h2,h3,button,a,strong,small{overflow-wrap:anywhere}
 .reading{width:min(94%,780px);margin:32px auto}.reading h2{margin-top:24px}.reading p{margin:12px 0}
 .light{color-scheme:light;--text:#142933;--bg:#edf3f5;--panel:#fff;--line:#b3c2ca;--muted:#405362;--accent:#006951;--loss:#a32320}
 .light :is(.masthead,button,select,input,dialog,#profile,.market-search,#feed-rows button,.case-button,.minute-dial,.size-fields){background:white;color:#142933;border-color:#94a9b5}
-.light :is(.market-wire,.plot-stage,.minute-dial,.plot-tip,.account-strip,.account-controls,#watch-section,.market-results,.live-board,.market-desk){background:#10171e;color:#eef6fa;--muted:#bccad4;--accent:#76f6d2;padding:8px}
+
 .light button[aria-pressed=true],.light button.primary{background:#005e50;color:white}
-.light .market-wire button,.light .minute-dial button{background:#142933;color:white}
+
 .light #sort span,.light #sort legend,.light .plot-sizing summary{color:#21343e}
 .light .market-desk #pool,.light #wallet-choice{color:#111}
-.light .market-results button strong{color:white}
+
 @media(max-width:900px){.masthead-inner{flex-wrap:wrap}nav{order:3;width:100%;overflow:auto}}
 @media(max-width:760px){.daily{gap:4px}.desk-heading{padding-top:12px}#pool-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#pool-context small{grid-column:1/-1}#pool-context strong{font-size:14px}.view-switch{flex-wrap:wrap}.market-wire{max-width:100%}.price-legend,.tape-legend{flex-wrap:wrap}#profile-open{max-width:50%;font-size:13px}.receipt-actions button{min-height:44px}}
 
@@ -36,9 +36,9 @@ p{max-width:75ch} h1,h2,h3,button,a,strong,small{overflow-wrap:anywhere}
 .light #profile :is(#browse-markets,#lookup button):hover{background:#c2e6df}
 @media(min-width:1050px){#wire-quotes{flex-wrap:wrap;column-gap:5px;row-gap:0}#wire-quotes button{padding-inline:6px}}
 
-.light #wire-quotes button{background:#142933;color:white}
-.light #wire-quotes .up{color:#87f8d7}
-.light #wire-quotes .down{color:#ffb39e}
+
+
+
 .light #sort input:checked+span{background:#174d46;color:#fff}
 
 
