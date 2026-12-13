@@ -4,11 +4,12 @@ import './brief.js';
 import {updateEvidence,setupDesk} from './desk.js';
 import {setupTools,showContext,recordVisit} from './tools.js';
 import { setupWatchlist } from './watchlist.js';
-import { choosePeak, DEFAULT_BAND, MINUTE, summarize } from './analysis.js';
+import { choosePeak, DEFAULT_BAND, MINUTE, summarize, marketEvents } from './analysis.js';
 import { secondBins, canvasContext, dateTime, utcMinute, drawFlow, drawPrice, drawReceiptCard, drawTape, money, price, shortTime } from './charts.js';
 
 const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element => [element.id, element]));
 const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const initialHash=location.hash;
 const params = new URLSearchParams(location.search);
 const available = [];
 let series;
@@ -298,9 +299,16 @@ function readPool(value) {
   return undefined;
 }
 
+function paintPrice(frame, trades=visibleTrades()){
+  const chart=canvasContext(ui['price-chart']);
+  const scaled=frame.w!==1||frame.h!==1;
+  ui['price-chart'].dataset.zoomed=String(scaled);
+  ui['fit-price'].title=scaled?'Reset zoom · '+(1/frame.w).toFixed(1)+'× time, '+(1/frame.h).toFixed(1)+'× price':'Double-click chart or press 0 to reset';
+  clickableChart=drawPrice(chart.ctx,chart.width,chart.height,series,candle,Number(ui.band.value),trades,windowMode,interval,frame);
+}
 function redraw() {
   if (!series || !candle || ui.workspace.hidden) return;
-  const chart = canvasContext(ui['price-chart']);
+  cancelMotion();
   const trades = visibleTrades();
   ui['price-key'].textContent = '';
   for (const [label, type] of windowMode ? [['Rising','rise'],['Falling','sell'],['Price band','band']] : [['Median','sell'],['Range','buy'],['Price band','band']]) {
@@ -314,13 +322,32 @@ function redraw() {
     ? (interval/60)+'m OHLC · selected candle shaded · volume in USD · UTC'
     : coverage ? trades.length + ' observed swaps · ' + shortTime(candle[0]) + ' UTC · median, range and volume per second · dashed gaps have no swaps'
       : tradeError || 'Loading swap prices…';
-  ui['plot-help'].textContent = 'Wheel to zoom time. Drag the bottom axis for time or the price axis for height. Drag the plot to pan. Double-click to fit.';
+  ui['plot-help'].textContent = 'Wheel or pinch to zoom time. Shift + wheel zooms price. Drag either axis to scale it, or drag the plot to pan. Use + and − to zoom, 0 or double-click to fit.';
   ui['price-chart'].setAttribute('aria-label', ui['chart-note'].textContent);
-  clickableChart = drawPrice(chart.ctx, chart.width, chart.height, series, candle, Number(ui.band.value), trades, windowMode, interval, view);
+  paintPrice(view,trades);
   const tape = canvasContext(ui['tape-chart']);
   const receipt = coverage && summarize(candle, coverage.trades, Number(ui.band.value), coverage.complete);
   drawTape(tape.ctx, tape.width, tape.height, candle[0], trades, receipt?.near ?? new Set(), true, Number(ui.second.value));
 }
+
+let receiptOrigin;
+ui['verify-claim'].onclick=ui['inspect-sales'].onclick=event=>{
+  receiptOrigin=event.currentTarget;
+  stopReplay();
+  ui.second.value=60;
+  visibleRows=14;
+  saleRange=null;
+  ui['near-only'].checked=summarize(candle,coverage.trades,Number(ui.band.value),coverage.complete).count>0;
+  renderReceipt();
+  updateLink();
+  ui['trade-context'].focus({preventScroll:true});
+  ui['trade-context'].scrollIntoView({block:'center'});
+};
+ui['back-receipt'].onclick=()=>{
+  const origin=receiptOrigin || ui['inspect-sales'];
+  origin.focus({preventScroll:true});
+  origin.scrollIntoView({block:'center'});
+};
 
 function drawRows(result) {
   const body = ui['trade-rows'];
@@ -329,10 +356,22 @@ function drawRows(result) {
   ui['download-trades'].disabled=!rows.length;
   ui['clear-sale-range'].hidden=saleRange===null;
   if(saleRange!==null) ui['clear-sale-range'].textContent='Sales '+rangeLabel(saleRange)+'  ×  Clear filter';
-  ui['table-count'].textContent = coverage ? 'Showing ' + Math.min(rows.length, visibleRows) + ' of ' + rows.length + ' matching swaps' : '';
+  const scope=saleRange!==null ? 'Sales '+rangeLabel(saleRange) :
+    ui['near-only'].checked ? 'Sales within '+ui.band.value+'% of the high' : 'All swaps';
+  ui['trade-context'].hidden=!coverage?.trades.length;
+  ui['trade-scope'].textContent=shortTime(candle[0])+' UTC · '+scope+
+    (Number(ui.second.value)<60 ? ' · First '+ui.second.value+'s' : '')+
+    (coverage && !coverage.complete ? ' · Partial data' : '');
+  ui['table-count'].textContent = !coverage ? '' : rows.length<=visibleRows ?
+    rows.length + (rows.length===1?' matching swap':' matching swaps') :
+    'Showing '+visibleRows+' of '+rows.length+' matching swaps';
   ui.more.hidden = rows.length <= visibleRows;
   if (!rows.length) {
-    const message = coverage ? 'No swaps match this filter.' : 'Trade details will appear here.';
+    const message = !coverage ? tradeError || 'Loading swaps…' :
+      !coverage.trades.length ? 'No swaps returned for this minute.' :
+      Number(ui.second.value)<60 ? 'No matches yet. Move the replay forward to see later trades.' :
+      ui['near-only'].checked ? 'No recorded sales in this band. Uncheck “Only sales near the high” to see all swaps.' :
+      'No swaps match this filter.';
     const cell = node('td', message);
     cell.colSpan = 5;
     const row = node('tr');
@@ -400,7 +439,8 @@ function renderReceipt() {
       + ' within ' + band + '% of the one-minute high in the ' + series.symbol + ' / ' + series.quote + ' pool.'
     : tradeError || 'Reading the recorded swaps for this minute…';
   if (coverage && result.share!==null) {
-    ui['case-context'].textContent=percent.format(result.share*100)+'% of sell volume traded within '+band+'% of the one-minute high. '+result.count+' qualifying '+(result.count===1?'sale':'sales')+' in '+series.symbol+' / '+series.quote+'.';
+    const share=percent.format(result.share*100);
+    ui['case-context'].textContent='Of '+money(result.total)+' sold in this minute, '+(share==='0'&&result.share>0?'<0.1':share)+'% traded within '+band+'% of the high. '+result.count+' qualifying '+(result.count===1?'sale':'sales')+' in '+series.symbol+' / '+series.quote+'.';
   }
   ui.confidence.textContent=coverage ? (coverage.complete?'Coverage: all returned pages':'Limited coverage: lower bounds only')+' · '+coverage.trades.filter(t=>t.flagged).length+' flagged legs' : 'Coverage unavailable';
   const unknown=coverage && !coverage.complete && !result.count;
@@ -411,7 +451,13 @@ function renderReceipt() {
   ui['save-report'].disabled=!coverage?.trades.length;
   ui['minute-label'].textContent = shortTime(candle[0]) + ' UTC';
   ui.sold.textContent = coverage?.trades.length && !unknown ? lower + money(result.sold) : '—';
-  ui.count.textContent = coverage && !unknown ? lower + result.count + (result.count === 1 ? ' sell' : ' sells') + ' in the selected minute' : '';
+  ui.count.textContent = !coverage?.trades.length ? '' : unknown ? 'Incomplete history' :
+    lower + result.count + (result.count === 1 ? ' sale' : ' sales') + ' within ' + band + '% of the high';
+  ui['inspect-sales'].hidden=!coverage?.trades.length;
+  ui['verify-claim'].hidden=!coverage?.trades.length;
+  ui['verify-claim'].textContent=result.count ? (result.count===1?'Verify the sale ↓':'Verify sales ↓') : 'Inspect swaps ↓';
+  ui['back-receipt'].textContent=receiptOrigin===ui['verify-claim']?'Back to summary ↑':'Back to receipt ↑';
+  ui['inspect-label'].textContent=result.count ? (result.count===1?'View sale':'View sales') : 'View all swaps';
   ui.high.textContent = price(result.high);
   ui.change.textContent = '+' + percent.format(change) + '%';
   ui['sell-total'].textContent = coverage?.trades.length && (coverage.complete||result.total) ? lower + money(result.total) : '—';
@@ -455,6 +501,7 @@ function renderReceipt() {
 ui['retry-trades'].onclick = () => selectMinute(candle[0]);
 
 async function selectMinute(value) {
+  receiptOrigin=undefined;
   saleRange=null;
   pendingTrades?.abort();
   pendingTrades = null;
@@ -597,6 +644,11 @@ async function openLive(pool, end, selected, minutes=60, historyRequest=false) {
         ui.five.setAttribute('aria-pressed',String(interval===300));
         ui.candles.setAttribute('aria-pressed',String(interval===60));
         ui.executions.setAttribute('aria-pressed','false');
+      }
+      if(selected==='recent'){
+        const recent=response.candles.filter(r=>r[0]>=response.end-300 && r[0]<response.end);
+        if(!recent.length)throw new Error('No candles in the last five closed minutes.');
+        selected=choosePeak(recent)[0];
       }
       await openSeries(response, undefined, selected);
     }
@@ -780,12 +832,14 @@ const plots = [...document.querySelectorAll('.plot-stage')].map(stage => ({
   level: stage.querySelector('.scan-level'), tip: stage.querySelector('.plot-tip')
 }));
 let candleTimer;
+let pendingHover;
 let focusedColumn = 0;
 let bins = [];
 let hovered;
 
 function clearCursor() {
   clearTimeout(candleTimer);
+  pendingHover=undefined;
   hovered = undefined;
   for (const plot of plots) {
     plot.line.hidden = plot.level.hidden = plot.tip.hidden = true;
@@ -802,23 +856,31 @@ function inspectColumn(plot, fraction) {
   const bin = bins[second];
   let selected, message;
   if (isCandle) {
-    if (!coords.rows.some(row=>time>=row[0] && time<row[0]+interval)) {
+    selected=coords.rows.find(row=>time>=row[0] && time<row[0]+interval);
+    if(!selected){
       clearCursor();
+      plot.line.hidden=plot.tip.hidden=false;
+      const x=coords.left+fraction*(coords.right-coords.left);
+      plot.line.style.left=x+'px';
+      plot.tip.textContent=shortTime(Math.floor(time/interval)*interval)+' UTC\nNo candle recorded';
+      plot.tip.style.left=clamp(x+10,5,plot.canvas.clientWidth-plot.tip.offsetWidth-5)+'px';
       return;
     }
-    selected = coords.rows.reduce((best,row) =>
-      Math.abs(row[0]+interval/2-time) < Math.abs(best[0]+interval/2-time) ? row : best);
     focusedColumn = coords.rows.indexOf(selected);
     message = shortTime(selected[0]) + ' UTC · '+interval/60+'m candle'
       + '\nOpen  ' + price(selected[1]) + '   High  ' + price(selected[2])
-      + '\nLow   ' + price(selected[3]) + '   Close ' + price(selected[4]);
-    clearTimeout(candleTimer);
+      + '\nLow   ' + price(selected[3]) + '   Close ' + price(selected[4])
+      + '\nVolume '+money(selected[5])+' · '+((selected[4]/selected[1]-1)*100).toFixed(2)+'%';
     const minute = choosePeak(series.candles.filter(r=>r[0]>=selected[0] && r[0]<selected[0]+interval))[0];
     if (interval>60) {
       if (selected[0]<series.start || selected[0]+interval>series.end) message += '\nPartial window';
       message += '\nReceipt: peak minute '+shortTime(minute)+' UTC';
     }
-    if (minute !== candle[0]) candleTimer = setTimeout(() => selectMinute(minute), 140);
+    if(pendingHover!==minute){
+      clearTimeout(candleTimer);
+      pendingHover=minute;
+      if(minute!==candle[0])candleTimer=setTimeout(()=>{pendingHover=undefined;selectMinute(minute);},140);
+    }
   } else {
     focusedColumn = second;
     const timeLabel = dateTime(candle[0]+second).slice(11,19)+' UTC';
@@ -852,9 +914,16 @@ function inspectColumn(plot, fraction) {
     if (isPrice && value != null) {
       target.level.hidden = coords.y(value)<coords.top || coords.y(value)>coords.floorY;
       target.level.style.top = coords.y(value)+'px';
+      target.level.style.left=left+'px';
+      target.level.style.right=(width-right)+'px';
+      target.level.style.setProperty('--cursor-x',(x-left)+'px');
+    }
+    if(isPrice){
+      target.line.style.top=coords.top+'px';
+      target.line.style.bottom=(canvas.clientHeight-coords.bottom)+'px';
     }
     if (active) {
-      target.tip.textContent = message;
+      if(target.tip.textContent!==message)target.tip.textContent = message;
       target.tip.style.left = Math.max(5,Math.min(width-target.tip.offsetWidth-5,
         x < width/2 ? x+11 : x-target.tip.offsetWidth-11))+'px';
     }
@@ -862,6 +931,40 @@ function inspectColumn(plot, fraction) {
 }
 
 const priceCanvas = ui['price-chart'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let animation=0,displayed,dragFrame=0;
+function cancelMotion(){
+  cancelAnimationFrame(animation);
+  cancelAnimationFrame(dragFrame);
+  animation=dragFrame=0;
+  displayed=null;
+}
+function scaleChart(vertical,factor,anchor){
+  const from=displayed||{...view};
+  cancelMotion();
+  zoom({...view},vertical,factor,anchor);
+  clearCursor();
+  if(reduced.matches){paintPrice(view);return;}
+  const start=performance.now();
+  const step=now=>{
+    const t=clamp((now-start)/145,0,1);
+    for(const key of ['x','y','w','h'])displayed[key]=view[key]+(from[key]-view[key])*(1-t)**3;
+    paintPrice(displayed);
+    if(t<1)animation=requestAnimationFrame(step);
+    else {animation=0;displayed=null;}
+  };
+  displayed={...from};
+  animation=requestAnimationFrame(step);
+}
+function schedulePan(){
+  if(!dragFrame)dragFrame=requestAnimationFrame(()=>{dragFrame=0;paintPrice(view);});
+}
+priceCanvas.addEventListener('keydown',event=>{
+  if(!clickableChart||event.ctrlKey||event.metaKey||!['+','=','-','0'].includes(event.key))return;
+  event.preventDefault();
+  if(event.key==='0')fitPrice();
+  else scaleChart(false,event.key==='-'?1.25:.8,.5);
+});
 function zone(event) {
   const box=priceCanvas.getBoundingClientRect();
   if (event.clientY-box.top >= clickableChart.bottom) return 'time';
@@ -879,24 +982,49 @@ function fitPrice() { view=fullView(); clearCursor(); redraw(); }
 ui['fit-price'].onclick=fitPrice;
 priceCanvas.addEventListener('dblclick',fitPrice);
 priceCanvas.addEventListener('wheel',event=>{
-  if(!clickableChart) return;
+  if(!clickableChart || drag || pinch) return;
   event.preventDefault();
   const c=clickableChart, box=priceCanvas.getBoundingClientRect();
   const vertical=zone(event)==='price' || event.shiftKey;
-  const anchor=vertical ? (c.bottom-event.clientY+box.top)/(c.bottom-c.top) : (event.clientX-box.left-c.left)/(c.right-c.left);
+  const anchor=vertical ? (c.floorY-event.clientY+box.top)/(c.floorY-c.top) : (event.clientX-box.left-c.left)/(c.right-c.left);
   const delta=(event.deltaY || event.deltaX)*(event.deltaMode===1?16:event.deltaMode===2?box.height:1);
-  zoom({...view},vertical,Math.exp(clamp(delta*.002,-1,1)),clamp(anchor,0,1));
-  clearCursor(); redraw();
+  scaleChart(vertical,Math.exp(clamp(delta*.002,-1,1)),clamp(anchor,0,1));
 },{passive:false});
+const touches=new Map();
+let pinch;
+function fingers(){
+  const [a,b]=[...touches.values()];
+  return {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),center:(a.x+b.x)/2};
+}
 priceCanvas.addEventListener('pointerdown',event=>{
+  if(!clickableChart)return;
+  if(displayed)view={...displayed};
+  cancelMotion();
+  if(event.pointerType==='touch'){
+    priceCanvas.setPointerCapture(event.pointerId);
+    touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(touches.size>=2){
+      drag=undefined;
+      clearCursor();
+      const {distance,center}=fingers(),c=clickableChart;
+      pinch={distance,view:{...view},anchor:clamp((center-priceCanvas.getBoundingClientRect().left-c.left)/(c.right-c.left),0,1)};
+      return;
+    }
+  }
   if(!clickableChart || event.button!==0 || !event.isPrimary) return;
   const c=clickableChart;
-  drag={id:event.pointerId,zone:zone(event),x:event.clientX,y:event.clientY,view:{...view},width:c.right-c.left,height:c.bottom-c.top,moved:false};
+  drag={id:event.pointerId,zone:zone(event),x:event.clientX,y:event.clientY,view:{...view},width:c.right-c.left,height:c.floorY-c.top,moved:false};
   priceCanvas.setPointerCapture(event.pointerId);
   clearCursor();
 });
 priceCanvas.addEventListener('pointermove',event=>{
   if(!clickableChart) return;
+  if(touches.has(event.pointerId))touches.set(event.pointerId,{x:event.clientX,y:event.clientY});
+  if(pinch){
+    zoom(pinch.view,false,pinch.distance/fingers().distance,pinch.anchor);
+    schedulePan();
+    return;
+  }
   const area=drag?.zone || zone(event);
   priceCanvas.style.cursor=area==='price'?'ns-resize':area==='time'?'ew-resize':drag?'grabbing':'crosshair';
   if(!drag || drag.id!==event.pointerId) return;
@@ -910,7 +1038,7 @@ priceCanvas.addEventListener('pointermove',event=>{
     view.x=clamp(initial.x-dx/drag.width*initial.w,Math.min(0,1-initial.w),Math.max(0,1-initial.w));
     view.y=clamp(initial.y+dy/drag.height*initial.h,Math.min(0,1-initial.h),Math.max(0,1-initial.h));
   }
-  clearCursor(); redraw();
+  clearCursor(); schedulePan();
 });
 priceCanvas.addEventListener('pointerup',event=>{
   if(drag?.id!==event.pointerId) return;
@@ -921,7 +1049,12 @@ priceCanvas.addEventListener('pointerup',event=>{
     inspectColumn(plots.find(p=>p.canvas===priceCanvas),clamp((event.clientX-rect.left-c.left)/(c.right-c.left),0,1));
   }
 });
-priceCanvas.addEventListener('lostpointercapture',()=>{drag=undefined; priceCanvas.style.cursor='crosshair';});
+for(const name of ['pointerup','lostpointercapture','pointercancel'])priceCanvas.addEventListener(name,event=>{
+  touches.delete(event.pointerId);
+  if(touches.size<2)pinch=undefined;
+  if(drag?.id===event.pointerId)drag=undefined;
+  priceCanvas.style.cursor='crosshair';
+});
 
 for (const plot of plots) {
   const canvas = plot.canvas;
@@ -930,7 +1063,7 @@ for (const plot of plots) {
     const rect = canvas.getBoundingClientRect();
     const left = canvas === ui['price-chart'] ? clickableChart.left : canvas === ui.terrain ? 20 : 44;
     const right = canvas === ui['price-chart'] ? clickableChart.right : rect.width - (canvas === ui.terrain ? 20 : 18);
-    if(canvas===priceCanvas && (drag || zone(event)!=='plot')) return clearCursor();
+    if(canvas===priceCanvas && (drag || pinch || animation || zone(event)!=='plot')) return clearCursor();
     const ratio = (event.clientX - rect.left - left)/(right-left);
     inspectColumn(plot,Math.max(0,Math.min(1,ratio)));
   }
@@ -1087,10 +1220,58 @@ ui.tour.onclick=async()=>{
   ui['tour-step'].hidden=false;advanceTour();
 };
 ui.advance.onclick=advanceTour;
+if(initialHash==='#walkthrough')ui.tour.click();
+if(initialHash==='#guide-open')ui['help-open'].click();
+if(initialHash==='#my-profile')ui['profile-open'].click();
+if(initialHash==='#tape-title')ui['tape-title'].scrollIntoView();
 ui['end-tour'].onclick=()=>{ui['tour-step'].hidden=true;};
 const marketBoard = document.getElementById('feed-rows');
 const feedState = document.getElementById('feed-state');
 let feedRequested = 0, feedBusy = false, feedTime = '';
+function showPulse(rows,at) {
+  const events=marketEvents(rows);
+  const host=ui['pulse-events'], focus=document.activeElement?.dataset.eventPool;
+  const label=({move,burst})=>[
+    move!==null && (move>0?'+':'')+move.toFixed(2)+'%',
+    burst!==null && burst.toFixed(1)+'× volume'
+  ].filter(Boolean).join(' · ');
+  const observed=rows.filter(m=>Number.isFinite(m.move5) ||
+    (Number.isFinite(m.volume5)&&m.volume60>m.volume5)).length;
+  ui['pulse-time'].textContent=new Date(at).toISOString().slice(11,16)+' UTC';
+  ui['pulse-head'].textContent=events.length
+    ? '5m · '+events[0].market.name+' · '+label(events[0])+(events.length>1?' · '+(events.length-1)+' more':'')
+    : observed?'5m · No unusual moves':'5m data unavailable';
+  ui['pulse-state'].textContent=observed+' of '+rows.length+' pools with usable data · '+events.length+' flagged';
+  host.replaceChildren(...events.map(event=>{
+    const {market,move}=event;
+    const item=node('button');
+    item.type='button';
+    item.dataset.eventPool=market.pool;
+    const name=node('strong',market.name);
+    identify(name,market);
+    const metric=node('b',label(event));
+    metric.className=move<0?'negative':'positive';
+    item.append(name,metric,node('span',market.dex+(market.volume5>=0&&market.volume5!=null?' · '+money(market.volume5)+' in 5m':'')),node('span','Inspect peak →'));
+    item.onclick=async()=>{
+      resetSearch();
+      ui.pool.value=market.pool;
+      ui.end.value='';
+      item.disabled=true;
+      ui['pulse-state'].textContent='Checking closed candles for '+market.name+'…';
+      await openLive(market.pool,Math.floor(at/60000)*60,'recent');
+      item.disabled=false;
+      if(ui.pool.value!==market.pool)return;
+      if(!ui.status.hidden){ui['pulse-state'].textContent='Unable to load '+market.name;return;}
+      if(series?.pool!==market.pool || activeCase)return;
+      ui['pulse-state'].textContent='Inspected '+market.name+' · '+shortTime(candle[0])+' UTC';
+      ui.pulse.open=false;
+      ui['case-stamp'].scrollIntoView({block:'start'});
+      (ui['verify-claim'].hidden?ui['choose-market']:ui['verify-claim']).focus({preventScroll:true});
+    };
+    return item;
+  }));
+  if(focus)([...host.children].find(el=>el.dataset.eventPool===focus)||ui.pulse.querySelector('summary')).focus({preventScroll:true});
+}
 ui['wire-next'].onclick=()=>{
   const wire=ui['wire-quotes'];
   wire.scrollTo({left:wire.scrollLeft+wire.clientWidth>=wire.scrollWidth-3?0:wire.scrollLeft+wire.clientWidth+4,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
@@ -1102,6 +1283,7 @@ async function refreshFeed() {
   feedBusy = true;
   try {
     const {rows, at} = await json('/api/trending');
+    showPulse(rows,at);
     void dailyFinding(rows[0],at);
     recordVisit(rows,at);
     const focused = document.activeElement?.dataset.pool;
@@ -1152,6 +1334,10 @@ async function refreshFeed() {
     feedTime = new Date(at).toISOString().slice(11,19) + ' UTC';
     feedState.textContent = rows.length ? 'Updated ' + feedTime + ' · every minute' : 'No trending pools reported';
   } catch {
+    ui['pulse-head'].textContent='Feed unavailable · retrying';
+    ui['pulse-time'].textContent='';
+    ui['pulse-events'].replaceChildren();
+    ui['pulse-state'].textContent='No current observations. Retrying in one minute.';
     ui['today-note'].textContent='Trending data unavailable. Archived observations remain available.';
     if (!feedTime) ui['wire-quotes'].textContent='Quotes unavailable · retrying';
     else ui['wire-all'].title='Last updated '+feedTime;
@@ -1160,6 +1346,7 @@ async function refreshFeed() {
 }
 refreshFeed();
 setInterval(refreshFeed, 60000);
+ui.pulse.addEventListener('toggle',()=>{if(ui.pulse.open)refreshFeed();});
 document.addEventListener('visibilitychange', refreshFeed);
 
 fetch('/api/weekly').then(async response => {

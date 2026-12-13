@@ -104,6 +104,9 @@ const timeReady=async()=>{await wait('#studio:enabled');await wait('#latest:enab
 try{
  await archived();await wait('#wire-quotes button');await collect();
  await stage('Navigation, guide, tour, close and cancel',async()=>{
+   await click('#verify-claim');await click('#back-receipt');
+   await click('#inspect-sales');await click('#back-receipt');
+   await toggle('#pulse');
    await click('#help-open');await click('#guide button[aria-label]');await gone('#guide');
    await click('#help-open');await click('#guide button.primary');await gone('#guide');
    await click('#tour');await click('#end-tour');await gone('#tour-step');
@@ -169,7 +172,9 @@ try{
          await page.fill('#pool','BONK');await click('#pool-form button[type=submit]');await wait('#markets button');
        }
        await page.locator('#'+parent+' button').nth(i).click();
-       await gone('#market-browser');await timeReady();
+       await gone('#market-browser');
+       await page.waitForURL(url=>url.searchParams.get('pool')===markets[i].pool,{timeout:4500});
+       await timeReady();
        assert.equal(new URL(page.url()).searchParams.get('pool'),markets[i].pool);
      }
    }

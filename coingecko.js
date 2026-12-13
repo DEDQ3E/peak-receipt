@@ -16,6 +16,10 @@ function hasBase58Bytes(value, bytes) {
 }
 
 export const isPool = value => hasBase58Bytes(value, 32);
+function numeric(raw) {
+  if(typeof raw!=='number' && (typeof raw!=='string'||!raw.trim())) return null;
+  return Number.isFinite(Number(raw)) ? Number(raw) : null;
+}
 
 function identity(row,body){
   const id=row.relationships?.base_token?.data?.id;
@@ -159,16 +163,15 @@ export function makeCoinGecko(key, fetcher = fetch) {
       if (!Array.isArray(body?.data)) throw new ApiError(502, 'CoinGecko returned an invalid market feed.');
       return body.data.filter(row => isPool(row?.attributes?.address) && row.attributes.name).slice(0, limit).map(row => {
         const a = row.attributes;
-        const change = a.price_change_percentage?.h24;
         return { ...identity(row,body), pool: a.address, name: a.name, dex: row.relationships?.dex?.data?.id || 'Solana',
           price: Number(a.base_token_price_usd) > 0 ? Number(a.base_token_price_usd) : null,
-          change: change != null && change !== '' && Number.isFinite(Number(change)) ? Number(change) : null };
+          change:numeric(a.price_change_percentage?.h24), move5:numeric(a.price_change_percentage?.m5),
+          volume5:numeric(a.volume_usd?.m5), volume60:numeric(a.volume_usd?.h1) };
       });
     },
     async quotes(pools) {
       const body = await get('pools/multi/' + pools.join(','), {include:'base_token'});
       if (!Array.isArray(body.data)) throw new ApiError(502,'Invalid quote response.');
-      function numeric(raw) { return raw != null && raw !== '' && Number.isFinite(Number(raw)) ? Number(raw) : null; }
       return body.data.map(row => ({...identity(row,body),pool:row.attributes.address,price:numeric(row.attributes.base_token_price_usd),change:numeric(row.attributes.price_change_percentage?.h24)}));
     },
     async search(query) {

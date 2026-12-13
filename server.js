@@ -1,3 +1,4 @@
+import {masthead} from './public/navigation.js';
 import {dailyPool} from './public/metrics.js';
 import {evidence,spike,rise,aftermath} from './public/evidence.js';
 import { DAY, buildWeekly } from './weekly.js';
@@ -213,7 +214,7 @@ export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), dat
         const originUrl=origin || 'http://127.0.0.1:4173';
         const image=new URL('/og.png',originUrl);
         for(const key of ['pool','minute','band','case','end','minutes']) if(q.has(key)) image.searchParams.set(key,q.get(key));
-        return send(res,200,'text/html; charset=utf-8',html.replace('OG_IMAGE',image.href.replaceAll('&','&amp;')));
+        return send(res,200,'text/html; charset=utf-8',html.replace('<!--masthead-->',masthead('/')).replace('OG_IMAGE',image.href.replaceAll('&','&amp;')));
       }
       if(url.pathname==='/og.png') {
         const band=Number(q.get('band')||5);
@@ -274,6 +275,10 @@ export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), dat
           if (archive && (raw === null || archive.end === end)) return json(res,200,{...archive,archived:true});
           throw error;
         }
+      }
+      if(asset && asset[0].endsWith('.html')){
+        const html=await readFile(publicFile(asset[0]),'utf8');
+        return send(res,200,asset[1],html.replace('<!--masthead-->',masthead(url.pathname)));
       }
       if (asset) return send(res, 200, asset[1], await readFile(publicFile(asset[0])));
       if (url.pathname === '/api/trending') {

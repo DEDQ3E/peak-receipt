@@ -11,7 +11,7 @@ const pct=x=>x==null?'N/A':(x>0?'+':'')+x.toFixed(1)+'%';
 const make=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
 const filters=['filter','exchange','threshold','rank'];
 let data,rows=[],page=0,busy=false;
-if(!archive)document.querySelector('nav a[href="'+location.pathname+'"]').setAttribute('aria-current','page');
+
 if(!study)$('question').textContent='Live spike scanner';
 function cohorts(){
   const valid=rows.filter(r=>r.complete&&r.share!=null);

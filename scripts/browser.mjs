@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const samples=JSON.parse(readFileSync('public/cases.json','utf8'));
 const sample=samples[0];
 const api={
-  trending:async()=>samples.map(s=>({pool:s.series.pool,name:s.series.symbol,dex:'fixture',change:1,price:1})),
+  trending:async()=>samples.map((s,i)=>({pool:s.series.pool,name:s.series.symbol,dex:'fixture',change:1,price:1,move5:i?-4:1,volume5:2000,volume60:6400})),
   search:async()=>[{pool:sample.series.pool,name:'Test pair',price:1}],
   context:async()=>({at:Date.now(),holders:1,reserve:0,volume:null}),
   balances:async()=>({count:1,rows:[{symbol:'TEST',value:1,reserve:3}]}),
@@ -40,10 +40,40 @@ const base='http://127.0.0.1:'+server.address().port;
     };
     await page.goto(base,{waitUntil:'networkidle'});
     await audit('home');
+    await click('#pulse summary');
+    assert.equal(await page.locator('#pulse-events button').count(),2);
+    await audit('market pulse');
+    await click('#pulse-events button');
+    await page.waitForURL(/pool=/);
+    await page.waitForSelector('#pulse:not([open])');
+    await page.goto(base+'/?case=sad',{waitUntil:'networkidle'});
+    await click('#verify-claim');
+    await click('#back-receipt');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'verify-claim');
     await page.keyboard.press('/');await audit('search');
     await page.fill('#pool','BONK');await click('#pool-form button[type=submit]');await click('#markets button');
     await page.waitForURL(/pool=/);
     await page.goto(base+'/?case=sad',{waitUntil:'networkidle'});
+    await click('#near-only');
+    await page.locator('#second').evaluate(el=>{el.value='1';el.dispatchEvent(new Event('input'));});
+    await click('#inspect-sales');
+    assert.equal(await page.inputValue('#second'),'60');
+    assert.ok(await page.isChecked('#near-only'));
+    assert.equal(await page.locator('#trade-rows a').count(),1);
+    assert.match(await page.innerText('#trade-rows'),/1\.01/);
+    assert.match(await page.innerText('#trade-scope'),/within 5%/);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'trade-context');
+    await click('#back-receipt');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'inspect-sales');
+    await click('#next-minute');
+    assert.match(await page.innerText('#trade-rows'),/No recorded sales/);
+    assert.equal(await page.innerText('#inspect-label'),'View all swaps');
+    await click('#inspect-sales');
+    assert.equal(await page.isChecked('#near-only'),false);
+    assert.equal(await page.locator('#trade-rows a').count(),13);
+    await click('#back-receipt');
+    await click('#peak');
+    await click('#near-only');
     await click('#help-open');await audit('guide');await page.keyboard.press('Escape');
     await click('#save-report');await audit('profile');await click('#example-wallet');
     await page.waitForSelector('#assets p');
@@ -64,6 +94,21 @@ const base='http://127.0.0.1:'+server.address().port;
     await page.locator('#price-chart').hover();
     await page.waitForSelector('[data-plot="price-chart"] .plot-tip');
     await page.mouse.wheel(0,-120);
+    await page.waitForFunction(()=>document.querySelector('#price-chart').dataset.zoomed==='true');
+    await page.locator('#price-chart').press('0');
+    await page.waitForFunction(()=>document.querySelector('#price-chart').dataset.zoomed==='false');
+    const canvas=page.locator('#price-chart');
+    await canvas.scrollIntoViewIfNeeded();
+    const box=await canvas.boundingBox();
+    const cdp=await page.context().newCDPSession(page);
+    const fingers=async(type,positions)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:positions.map((r,i)=>
+      ({x:box.x+box.width*r,y:box.y+box.height/2,id:i+1}))});
+    await fingers('touchStart',[.4,.6]);
+    await fingers('touchMove',[.24,.76]);
+    await fingers('touchEnd',[]);
+    await page.waitForSelector('#price-chart[data-zoomed=true]');
+    await canvas.press('0');
+    await cdp.detach();
     await page.locator('#price-chart').press('ArrowRight');
     await click('.plot-sizing summary');
     await page.locator('[data-dimension="height"]').first().press('ArrowRight');

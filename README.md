@@ -8,6 +8,12 @@ The GitHub Pages edition is a frozen research publication with filters, observat
 
 Peak Receipt checks how much was sold near a one-minute price high in a single Solana liquidity pool. It is built for Long Tail's Analytics, Data & Media track.
 
+Start with the **$SAD** example. The price rose 24.5% from open to high, but only $1.01 of $60.38 in sales traded within 5% of that high. Select **Verify the sale** to see the timestamp, price and Solana transaction. The shortcut uses the full minute, even during replay.
+
+**Market pulse** checks up to six trending Solana pools every minute while the tab is visible. It flags absolute five-minute price changes of at least 3%, or five-minute volume of at least $1,000 and at least three times the average over the previous eleven five-minute intervals. That baseline is (hourly volume − five-minute volume) / 11. Missing or nonpositive baselines produce no volume flag. The rolling feed and the receipt use different windows. Selecting an event opens the highest recorded candle in the five closed minutes before the feed timestamp. These flags describe activity in the sampled pools only.
+
+Wheel or pinch the chart to zoom time. Shift + wheel zooms price. Drag the axes to rescale or drag the plot to pan. With the chart focused, use + and − to zoom and 0 to reset. Gaps without a candle have no quoted price.
+
 Market writers can investigate a single spike or open **Weekly rotation** for a publishable seven-day comparison. The weekly edition ranks three groups in a fixed six-token basket by change in share of circulating market cap. Expand a group for the daily trend and individual contributions. Copy a brief or four-post thread, download the PNG or embed the rolling edition. The dated link preserves the observation window. For links that readers can open, use the public deployment origin.
 
 [Watch the 104-second captioned walkthrough](docs/demo.mp4)
