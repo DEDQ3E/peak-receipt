@@ -1,3 +1,7 @@
+import './buttons.js';
+import {intelligence} from './brief.js';
+import {peakScore} from './metrics.js';
+import {identify,exchange,trace} from './identity.js';
 import {median,horizons} from './evidence.js';
 import {money,utcMinute} from './charts.js';
 const $=id=>document.getElementById(id);
@@ -37,18 +41,24 @@ function cohorts(){
 }
 function draw(){
   if(!data)return;
+  $('radar-feedback').hidden=true;
   const term=$('filter').value.trim().toLowerCase(),dex=$('exchange').value,rank=$('rank').value;
   if(archive)$('detail').hidden=true;
-  const key=r=>rank==='sold'&&!r.complete?-Infinity:rank==='drop'?(r.after[2]==null?-Infinity:-r.after[2]):r[rank]??-Infinity;
+  const key=r=>rank==='score'?(peakScore(r)?.value??-Infinity):rank==='sold'&&!r.complete?-Infinity:rank==='drop'?(r.after[2]==null?-Infinity:-r.after[2]):r[rank]??-Infinity;
   rows=data.rows.filter(r=>(r.name+' '+r.pool).toLowerCase().includes(term)&&(!dex||r.dex===dex)&&r.gain>=Number($('threshold').value)).sort((a,b)=>key(b)-key(a));
   const qs=new URLSearchParams();
   for(const id of filters)if($(id).value)qs.set(id,$(id).value);
-  if(study)cohorts();
+  if(study&&rows.length)cohorts();
+  if(study&&!rows.length){$('study-plot').hidden=true;$('lead').textContent='No matching pools. Clear the filters to see all observations.';}
+  $('reset-filters').hidden=!filters.some(id=>$(id).value!==({rank:'gain',threshold:'0'}[id]||''));
+  intelligence(rows);
+  if($('daily-brief')?.open)qs.set('brief','1');
   const pages=Math.max(1,Math.ceil(rows.length/20));
   page=Math.min(page,pages-1);if(page)qs.set('page',page+1);
   history.replaceState(null,'','?'+qs);
   $('results').replaceChildren();$('back').disabled=!page;$('next').disabled=page>=pages-1;
   $('page').textContent=(page+1)+' / '+pages;
+  for(const id of ['back','page','next'])$(id).hidden=pages===1;
   $('csv').disabled=!rows.length;
   $('summary').textContent=rows.length?rows.length+' observations across '+new Set(rows.map(r=>r.pool)).size+' pools':'No matching observations. Check filters or refresh.';
   const partial=rows.filter(r=>!r.complete).length;
@@ -75,8 +85,29 @@ function draw(){
         box.focus();box.scrollIntoView({block:'center'});
       };
     }
-    first.append(a,make('small',r.dex));row.append(first);
+    identify(a,r);
+    const dex=make('small',r.dex);exchange(dex,r.dex);
+    const score=peakScore(r);
+    const scoreText=make('span','Score '+(score?score.value:'N/A'));
+    scoreText.title='Peak Score out of 100 at a 5% band. Open the market for the breakdown.';
+    dex.append(scoreText);first.append(a,dex);
+    if(r.trend?.length){const mini=trace(r.trend,'Observed one-minute closes in the scanner window');if(mini)first.append(mini);}
+    row.append(first);
     for(const text of [utcMinute(r.minute).slice(5,16),pct(r.gain),!r.complete?'Partial':r.sold==null?'N/A':money(r.sold),r.share==null?'N/A':(100*r.share).toFixed(1)+'%',!r.complete||r.tx==null?'N/A':r.tx,pct(r.after[2])])row.append(make('td',text));
+    const labels=$('results').closest('table').querySelectorAll('thead th');
+    Array.from(row.cells).forEach((cell,i)=>{cell.dataset.label=labels[i]?.textContent.trim() || '';});
+    const detail=make('button','Details');
+    detail.type='button';
+    detail.className='row-toggle';
+    detail.setAttribute('aria-label','Details for '+r.name+' at '+utcMinute(r.minute)+' UTC');
+    detail.setAttribute('aria-expanded','false');
+    detail.onclick=()=>{
+      const open=row.classList.toggle('is-open');
+      detail.setAttribute('aria-expanded',String(open));
+      detail.textContent=open?'Hide':'Details';
+      detail.setAttribute('aria-label',detail.textContent+' for '+r.name+' at '+utcMinute(r.minute)+' UTC');
+    };
+    first.append(detail);
     $('results').append(row);
   }
 }
@@ -109,15 +140,23 @@ async function load(){
   }catch(e){$('stamp').textContent=(old?'STALE / showing earlier data · ':'Unavailable · ')+e.message;}
   finally{busy=false;$('reload').disabled=false;}
 }
+$('reset-filters').onclick=()=>{
+  $('filter').value='';$('exchange').value='';$('threshold').value='0';$('rank').value='gain';page=0;draw();$('filter').focus();
+};
 for(const id of filters)$(id).oninput=()=>{page=0;draw();};
 $('back').onclick=()=>{page--;draw();};$('next').onclick=()=>{page++;draw();};
 $('reload').onclick=load;
-$('copy-view').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('summary').textContent='View link copied.';}catch{$('summary').textContent=location.href;}};
+$('copy-view').onclick=async()=>{
+  const feedback=$('radar-feedback');
+  try{await navigator.clipboard.writeText(location.href);feedback.textContent='View link copied.';}
+  catch{feedback.textContent=location.href;}
+  feedback.hidden=false;
+};
 $('csv').onclick=()=>{
   const keys=['name','pool','dex','minute','gain','sold','total','share','tx','seconds','concentration','flagged','clean','cleanShare','complete','legs'];
   const cell=x=>'"'+(typeof x==='string'&&/^[\s=+@-]/.test(x)?"'":'')+String(x??'').replaceAll('"','""')+'"';
   const sensitiveToGaps=new Set(['sold','total','share','tx','seconds','concentration','flagged','clean','cleanShare']);
-  const lines=[[...keys,...horizons.map(m=>'after_'+m+'m_pct'),'source'].join(','),...rows.map(r=>[...keys.map(k=>!r.complete&&sensitiveToGaps.has(k)?null:r[k]),...r.after,'https://www.geckoterminal.com/solana/pools/'+r.pool].map(cell).join(','))];
+  const lines=[[...keys,"peak_score_5pct",...horizons.map(m=>'after_'+m+'m_pct'),'source'].join(','),...rows.map(r=>[...keys.map(k=>!r.complete&&sensitiveToGaps.has(k)?null:r[k]),peakScore(r)?.value??null,...r.after,'https://www.geckoterminal.com/solana/pools/'+r.pool].map(cell).join(','))];
   const a=make('a','');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/csv'}));a.download='peak-receipt-'+data.end+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 };
 $('csv').disabled=true;$('back').disabled=true;$('next').disabled=true;

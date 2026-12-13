@@ -55,3 +55,110 @@ nav a,nav button{font-size:14px;padding-inline:5px}
 .data-tools button,#studio{transition:border-color .15s,transform .15s}
 .data-tools button:hover:not(:disabled),#studio:hover:not(:disabled){transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){.data-tools button:hover:not(:disabled),#studio:hover:not(:disabled){transform:none}}
+
+/* Keep the evidence in view before secondary market data. */
+.masthead-inner{gap:16px;justify-content:space-between}
+.masthead-inner nav{gap:clamp(4px,1vw,18px)}
+#profile-open,.masthead-inner nav :is(a,button),#choose-market,.guide-head button{min-height:44px}
+#choose-market,.guide-head button{min-width:44px}
+.now-title{margin:28px 0 8px;font-size:20px}
+.price-instruments .trade-link{margin-right:auto;display:inline-flex;align-items:center;color:var(--accent);font-size:14px}
+#wire-quotes{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#wire-quotes::-webkit-scrollbar{display:block;height:4px}
+#wire-quotes::-webkit-scrollbar-thumb{background:var(--line)}
+#profile,#market-browser{padding-top:0;scroll-padding-top:80px}
+:is(#profile,#market-browser) .guide-head{position:sticky;top:0;z-index:4;background:var(--panel);padding:10px 0;border-bottom:1px solid var(--line);margin:0 0 12px}
+#profile .profile-index{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);margin-bottom:20px}
+#profile .profile-index button{background:transparent;color:var(--accent);padding:0 3px;border:0;border-bottom:2px solid transparent;border-radius:0;font:600 14px var(--body);min-height:44px}
+#profile .profile-index button:is(:hover,:focus-visible){border-color:currentColor}
+#profile .alert-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#profile #assets:not(:empty){max-height:min(42vh,340px);overflow:auto;border-block:1px solid var(--line);scrollbar-gutter:stable}
+#profile h3[tabindex]:focus{outline:2px solid var(--accent);outline-offset:3px}
+#profile :is(select,button,input){min-height:44px}
+#profile .account-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#profile #wallet-field{flex:1 1 235px;display:grid;gap:6px;min-width:0}
+#profile #wallet-field[hidden]{display:none}
+#profile #wallet-choice{width:100%;opacity:1}
+#profile #library a{display:block;line-height:1.55;overflow-wrap:anywhere}
+@media(max-width:1100px){
+ .masthead-inner{padding:8px 0 0;gap:0}
+ .masthead-inner nav{order:3;flex:0 0 100%;justify-content:space-between;gap:0}
+}
+@media(max-width:880px){
+ .radar table{display:block;min-width:0}
+ .radar caption,.radar tbody{display:block;width:100%;white-space:normal}
+ .radar thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .radar tbody tr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr);gap:8px;background:var(--panel);padding:10px;margin-block:6px;border-top:1px solid var(--line)}
+ .radar tbody td{display:block;text-align:left;white-space:normal;border:none;padding:0;overflow-wrap:anywhere;font-size:16px}
+ .radar tbody td:first-child{grid-column:1/-1;max-width:none;border-bottom:1px solid var(--line);padding-bottom:8px}
+ .radar tbody td:not(:first-child)::before{content:attr(data-label);display:block;font:400 14px/1.45 var(--body);color:var(--muted)}
+}
+@media(max-width:760px){
+ .masthead-inner nav :is(a,button){padding-inline:3px;font-size:14px}
+ .masthead-inner nav .nav-icon{display:none}
+ body:has(#workspace) .masthead-inner nav :is(a[href="#tape-title"],a[href="/weekly"]){display:none}
+ .desk-heading{gap:12px;padding:14px 0}
+ .chart-card .chart-header{gap:8px}
+ .view-switch{display:grid;grid-template-columns:minmax(max-content,1fr) repeat(4,minmax(44px,1fr));width:100%;gap:0}
+ .view-switch button{padding-inline:2px;font-size:14px}
+ .period{gap:4px}
+ .period button{padding-inline:6px}
+ .period button,.view-switch button,.price-instruments :is(button,a,summary),.picker button,.picker select,.compare-tools button,#market-browser :is(input,button,summary){min-width:44px;min-height:44px}
+ .price-instruments{flex-wrap:wrap;gap:6px}
+ .price-instruments :is(summary,button,a){display:inline-flex;align-items:center;font-size:14px;padding-inline:0}
+ #profile #login{width:100%}
+ #profile .profile-index button{font-size:13px}
+}
+@media(max-width:345px){
+ .view-switch{grid-template-columns:84px repeat(4,minmax(40px,1fr))}
+ .view-switch button{min-width:40px;font-size:13px}
+ .masthead-inner nav :is(a,button){font-size:13px;padding-inline:1px}
+}
+
+#profile .alert-setting{margin-top:16px}
+#profile #profile-status:empty{display:none}
+#profile #profile-status{margin:12px 0;color:var(--muted);overflow-wrap:anywhere}
+.light #profile :is(#my-export,#erase){background:#e2f2ef;color:#11463e;transition:none}
+.light #profile #erase{background:#ffefeb;color:#802219}
+#profile #erase{margin-top:8px}
+.radar .row-toggle{display:none}
+@media(max-width:880px){
+ .radar tbody td:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-bottom:5px}
+ .radar tbody td:first-child a{display:flex;align-items:center;min-height:44px}
+ .radar tbody td:first-child small{margin:0;grid-column:1}
+ .radar .row-toggle{display:flex;align-items:center;justify-content:center;min-height:44px;grid-area:1/2/3/3;color:var(--accent);border:0;border-bottom:1px solid var(--accent);background:transparent;border-radius:0;font:600 14px var(--body)}
+ .radar tbody tr:not(.is-open) td:nth-child(n+5){display:none}
+ .radar tbody td:not(:first-child)::before{font-size:13px}
+ .radar tbody td:not(:first-child){font-size:14px}
+ .radar .data-tools:has(#filter){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .radar .data-tools:has(#filter) :is(input,select,button){min-width:0;width:100%;min-height:44px;padding-inline:8px}
+ .radar .data-tools:has(#filter) label{min-width:0}
+}
+@media(max-width:650px){
+ .table-scroll table,.table-scroll tbody{display:block;width:100%;min-width:0}
+ .table-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #trade-rows tr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+ #trade-rows td{padding:3px 0;white-space:normal;overflow-wrap:anywhere;text-align:left;border:0;font-size:14px}
+ #trade-rows td:nth-child(2n){text-align:right}
+ #trade-rows td:first-child:not([colspan])::after{content:" UTC";color:var(--muted)}
+ #trade-rows td:nth-child(3)::before,#trade-rows td:nth-child(4)::before{display:block;color:var(--muted);font:400 14px var(--body)}
+ #trade-rows td:nth-child(3)::before{content:"Token price"}
+ #trade-rows td:nth-child(4)::before{content:"Swap value"}
+ #trade-rows td:nth-child(5),#trade-rows td[colspan]{grid-column:1/-1}
+ #trade-rows td a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);gap:8px}
+ #trade-rows td a::before{content:"Solana tx";font:400 14px var(--body)}
+}
+@media(max-width:355px){
+ .radar tbody td:not(:first-child){font-size:13px}
+ .radar tbody td:not(:first-child)::before{font-size:12px}
+}
+
+@media(max-width:760px){
+ body:has(.radar) .masthead-inner nav a[href="/method"]{display:none}
+ body:has(.radar) .masthead-inner nav a{padding-inline:1px}
+ .radar{padding-top:18px}
+}
+@media(max-width:355px){
+ body:has(.radar) .masthead-inner nav a{font-size:12px}
+}
+#share-studio :is(button,select){min-height:44px;min-width:44px}

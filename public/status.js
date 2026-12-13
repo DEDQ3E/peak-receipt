@@ -1,3 +1,4 @@
+import './buttons.js';
 async function check(){
   const health=document.querySelector('#health');
   try{

@@ -1,3 +1,4 @@
+import './buttons.js';
 const el = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const embedded = location.pathname === '/embed/weekly';

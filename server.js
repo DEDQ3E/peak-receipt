@@ -1,3 +1,4 @@
+import {dailyPool} from './public/metrics.js';
 import {evidence,spike,rise,aftermath} from './public/evidence.js';
 import { DAY, buildWeekly } from './weekly.js';
 import { profileRoutes } from './profile.js';
@@ -10,7 +11,8 @@ import { MINUTE, summarize } from './public/analysis.js';
 
 const publicFile = filename => new URL('./public/' + filename, import.meta.url);
 const assets = new Map([
-  ...['evidence','desk','radar'].map(name=>['/'+name+'.js',[name+'.js','text/javascript; charset=utf-8']]),
+  ...['evidence','desk','radar','identity','catalog','metrics','brief','buttons'].map(name=>['/'+name+'.js',[name+'.js','text/javascript; charset=utf-8']]),
+  ['/terminal.css',['terminal.css','text/css; charset=utf-8']],
   ['/desk.css',['desk.css','text/css; charset=utf-8']],
   ['/study.json',['study.json','application/json; charset=utf-8']],
   ['/scanner',['radar.html','text/html; charset=utf-8']],
@@ -37,7 +39,7 @@ const assets = new Map([
 const headers = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' https://assets.geckoterminal.com https://coin-images.coingecko.com https://assets.coingecko.com; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
 };
 const earliest = Date.UTC(2021, 8, 1) / 1000;
 
@@ -82,7 +84,23 @@ function cacheRequests() {
 export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), database = ':memory:', origin } = {}) {
   const profile = profileRoutes(database, origin);
   const cached = cacheRequests();
-  let scan;
+  let scan,daily;
+  async function buildDaily(end){
+    const queue=await api.trending(1,12),rows=[],start=end-86400,missing=[];
+    async function worker(){
+      while(queue.length){
+        const {pool,name,dex,mint,image}=queue.shift();
+        try{
+          const values=dailyPool(await api.dailyBars(pool,end),start,end);
+          if(values)rows.push({pool,name,dex,mint,image,...values});
+          else missing.push(name);
+        }catch(e){if(!(e instanceof ApiError))throw e;missing.push(name);}
+      }
+    }
+    await Promise.all([worker(),worker()]);
+    if(!rows.length)throw new ApiError(503,'No daily candles returned. Try again shortly.');
+    return {start,end,rows:rows.sort((a,b)=>b.gain-a.gain),missing,at:now()};
+  }
   async function scanPools(){
     const at=now(),end=Math.floor(at/60000)*60;
     const markets=(await api.trending(1,12)).slice(0,12);
@@ -90,13 +108,13 @@ export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), dat
     const queue=markets.slice();
     async function worker(){
       while(queue.length){
-        const {pool,name,dex}=queue.shift();
+        const {pool,name,dex,mint,image}=queue.shift();
         try{
           const data=await getSeries(pool,end,60);
           const bar=spike(data.candles);
           if(!bar)throw new ApiError(404,'No candles');
           const trades=await getTrades(pool,data,bar[0]);
-          rows.push({pool,name,dex,minute:bar[0],gain:rise(bar),after:aftermath(bar,data.candles),...evidence(bar,trades)});
+          rows.push({pool,name,dex,mint,image,trend:data.candles.map(c=>[c[0],c[4]]),minute:bar[0],gain:rise(bar),after:aftermath(bar,data.candles),...evidence(bar,trades)});
         }catch(e){
           if(!(e instanceof ApiError))throw e;
           missing.push({pool,name,reason:e.message});
@@ -148,6 +166,15 @@ export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), dat
       const q=url.searchParams;
       if(url.pathname==='/healthz')return json(res,200,{status:'ok'});
       if(url.pathname==='/favicon.ico') return send(res,204,'image/x-icon','');
+      if(url.pathname==='/api/daily'){
+        const end=Math.floor(now()/86400000)*86400;
+        if(!daily||daily.end!==end||daily.until<=now()){
+          daily={end,until:Infinity,result:buildDaily(end)};
+        }
+        const edition=daily;
+        try{return json(res,200,await edition.result);}
+        catch(error){edition.until=now()+60000;throw error;}
+      }
       if(url.pathname==='/api/scanner'){
         if(!scan || scan.until<=now()){
           scan={until:now()+300000,result:scanPools()};
@@ -211,6 +238,13 @@ export function createApp({ api = makeCoinGecko(''), now = () => Date.now(), dat
         const result=summarize(bar,trades,band,sample.coverage.complete);
         const {renderCard}=await import('./social.js');
         return send(res,200,'image/png',renderCard(sample.series,minute,result,band));
+      }
+      const mark=/^\/marks\/([a-zA-Z0-9]{3,48}\.(png|webp|jpg))$/.exec(url.pathname);
+      if(mark){
+        const bytes=await readFile(publicFile('marks/'+mark[1])).catch(()=>null);
+        if(!bytes)return send(res,404,'text/plain','Unknown asset');
+        res.writeHead(200,{...headers,'Cache-Control':'public, max-age=86400','Content-Type':'image/'+(mark[2]==='jpg'?'jpeg':mark[2])});
+        return res.end(bytes);
       }
       const asset = assets.get(url.pathname);
       if (url.pathname === '/embed/weekly') {

@@ -1,3 +1,4 @@
+import {peakScore} from './metrics.js';
 import {money,price,utcMinute} from './charts.js';
 import {aftermath,evidence,horizons,rise} from './evidence.js';
 const $=id=>document.getElementById(id);
@@ -40,6 +41,10 @@ export function updateEvidence(series,bar,coverage,band){
   if(active?.band!==band && $('venues').open)$('venues').open=false;
   if(newBar){$('venues').open=false;$('venue-rows').replaceChildren();}
   const stats=coverage?evidence(bar,coverage,band):null;
+  const score=peakScore(stats);
+  $('score-value').textContent=score?score.value+' / 100':'N/A';
+  $('score-track').firstElementChild.style.width=(score?.value||0)+'%';
+  $('score-note').textContent=score?'Within '+band+'% of the high · '+score.volume.toFixed(1)+' volume + '+score.breadth.toFixed(1)+' breadth + '+score.spread.toFixed(1)+' distribution.':'Requires complete trade coverage and positive sell volume.';
   active={series,bar,stats,band,flow:Array(60).fill(0)};
   if(newBar)void loadCloses(active);
   $('studio').disabled=!stats?.legs || (!stats.complete && !stats.sold);
@@ -129,9 +134,17 @@ function preview(){
   c.fillStyle='#0c151c';c.fillRect(0,0,w,h);
   function line(text,y,size,color='#eff6fa'){
     c.fillStyle=color;c.font='600 '+size+'px Plex,Arial';c.fillText(text,54,y,w-108);
+
   }
   line('PEAK RECEIPT     /     SOLANA                                      '+utcMinute(bar[0]),65,24,'#7be8ce');
-  line(series.symbol+' / '+series.quote+'   ·   '+pct(rise(bar))+' spike',square?194:144,49);
+  const image=$('pair').querySelector('img');
+  const local=image?.naturalWidth&&new URL(image.src).origin===location.origin;
+  const baseline=square?194:144;
+  if(local){
+    c.save();c.beginPath();c.arc(83,baseline-17,29,0,Math.PI*2);c.clip();c.drawImage(image,54,baseline-46,58,58);c.restore();
+  }
+  c.fillStyle='#eff6fa';c.font='600 49px Plex,Arial';
+  c.fillText(series.symbol+' / '+series.quote+'   ·   '+pct(rise(bar))+' spike',local?130:54,baseline,w-(local?184:108));
   line((stats.complete?'':'≥ ')+money(stats.sold)+' sold near the high',square?301:230,72,'#7be8ce');
   line('Within '+band+'% of the high   /   '+stats.tx+' observed transactions   /   '+stats.seconds+' active seconds',square?381:288,27);
   const max=Math.max(...flow)||1;
@@ -139,7 +152,7 @@ function preview(){
     c.fillStyle=v?'#7be8ce':'#34505a';c.fillRect(54+i*(w-108)/60,h-164,(w-108)/60-4,-Math.max(v?9:3,v/max*(square?400:135)));
   });
   line('00s                                     Sell volume per second                                      60s',h-118,21,'#b4c6ce');
-  line('Source: GeckoTerminal via CoinGecko API    /    '+location.host,h-48,23);
+  line('Source: GeckoTerminal via CoinGecko API    /    Pool '+series.pool.slice(0,8)+'…'+series.pool.slice(-6),h-48,23);
 }
 export function setupDesk(open,source){
   link=source;

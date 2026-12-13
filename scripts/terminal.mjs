@@ -1,0 +1,72 @@
+import {chromium} from 'playwright';
+import {readFile} from 'node:fs/promises';
+import {strict as assert} from 'node:assert';
+const base=process.env.QA_ORIGIN||'http://127.0.0.1:4211';
+const browser=await chromium.launch(process.platform==='win32'?{channel:'chrome'}:{});
+const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',permissions:['clipboard-read','clipboard-write']});
+const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url().split('?')[0]])});
+const audit=async label=>{
+  if(!await page.evaluate(()=>!!window.axe))await page.evaluate(await readFile('node_modules/axe-core/axe.min.js','utf8'));
+  const v=await page.evaluate(async()=>(await window.axe.run()).violations.map(r=>[r.id,r.nodes.map(e=>e.target)]));
+  if(v.length)errors.push([label,v]);
+};
+const shot=async label=>{if(process.env.QA_SHOTS)await page.screenshot({path:process.env.QA_SHOTS+'/'+label+'.png'});};
+const checkWidths=async label=>{
+  for(const w of [320,360,600,768,980,1100,1440]){
+    await page.setViewportSize({width:w,height:850});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+' '+w);
+    if(w===360||w===1440)await shot(label+'-'+w);
+  }
+  console.log('PASSED',label);
+};
+try{
+ await page.goto(base+'/?case=sad');
+ await page.waitForSelector('#pair img');
+ await page.waitForSelector('#studio:enabled');
+ await page.click('#score-panel summary');
+ assert.equal(await page.innerText('#score-value'),'1 / 100');
+ await page.click('#full-view');await page.waitForSelector('.expanded');
+ await checkWidths('expand');await audit('expanded');
+ await page.keyboard.press('Escape');
+ assert.equal(await page.locator('.expanded').count(),0);
+ await page.click('#five');await page.click('#chart-play');
+ await page.waitForFunction(()=>Number(document.getElementById('second').value)>0&&Number(document.getElementById('second').value)<60);
+ await page.click('#chart-play');
+ const t=await page.inputValue('#second');
+ assert.equal(t,await page.inputValue('#chart-time'));
+ assert.equal(await page.getAttribute('#executions','aria-pressed'),'true');
+ await page.locator('#chart-time').press('Home');assert.equal(await page.inputValue('#second'),'0');
+ await page.selectOption('#speed','30');await page.click('#chart-play');
+ await page.waitForFunction(()=>document.getElementById('second').value==='60');
+ assert.equal(await page.getAttribute('#play','aria-pressed'),'false');
+ console.log('PASSED replay, shared controls and timeline');
+ await page.click('#choose-market');await page.fill('#pool','BONK');await page.click('#pool-form button[type=submit]');
+ await page.waitForSelector('#markets .token-mark img');await page.waitForSelector('#markets .dex-mark img');
+ await checkWidths('search');await audit('results');await page.keyboard.press('Escape');
+ await page.goto(base+'/scanner?brief=1');
+ await page.waitForSelector('.brief-row',{timeout:60000});
+ await page.waitForSelector('#results tr .mini-trace');
+ await page.click('#intelligence summary');
+ await checkWidths('daily');await audit('brief');
+ const [file]=await Promise.all([page.waitForEvent('download'),page.click('#daily-brief .data-tools button:nth-child(2)')]);
+ assert.equal(await file.failure(),null);
+ const content=await readFile(await file.path(),'utf8');
+ assert.match(content,/GeckoTerminal/);assert.match(content,/\/pools\//);
+ await page.click('#daily-brief .data-tools button:first-child');
+ assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Solana/);
+ console.log('PASSED daily brief, rows',await page.locator('.brief-row').count());
+ await page.goto(base+'/research');
+ await page.waitForSelector('#results .token-mark img');await page.selectOption('#rank','score');
+ const scores=await page.locator('#results small>span:not(.emblem)').allTextContents();
+ assert.ok(scores.length&&Number(scores[0].split(' ')[1])>=Number(scores.at(-1).split(' ')[1]));
+ await page.fill('#filter','zzzzz_none');
+ assert.ok(await page.locator('#study-plot').isHidden());
+ await page.click('#reset-filters');assert.equal(await page.locator('#results tr').count(),20);
+ await page.locator('#intelligence summary').click();await audit('research');
+ console.log('PASSED research ranking and reset');
+ assert.deepEqual(errors,[]);
+ console.log('PASSED terminal UI and axe');
+}finally{await browser.close()}

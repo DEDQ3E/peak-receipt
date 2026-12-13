@@ -1,3 +1,4 @@
+import {identify,avatar} from './identity.js';
 import { registry, availableWallets } from './wallets.js';
 import { price } from './charts.js';
 
@@ -11,7 +12,7 @@ export function setupWatchlist(current, openPool) {
     wallets = availableWallets();
     chooser.replaceChildren(...wallets.map(w=>new Option(w.name,w.name)));
     if (wallets.some(w=>w.name===previous)) chooser.value=previous;
-    if (!wallets.length) chooser.add(new Option('No compatible wallet detected',''));
+    if (!wallets.length) chooser.add(new Option('No wallet detected',''));
     chooser.disabled = !wallets.length;
     el('login').textContent = wallets.length ? 'Connect '+chooser.value : 'Check for wallets';
   }
@@ -93,6 +94,7 @@ export function setupWatchlist(current, openPool) {
     const savedPools=new Set(state.favorites.map(item=>item.pool));
     el('import-device').hidden=!signed || !deviceMarkets().some(item=>!savedPools.has(item.pool));
     const address=signed ? state.wallet.slice(0,6)+'…'+state.wallet.slice(-5) : '';
+    avatar(document.querySelector('.account-mark'),state.wallet);
     el('account-name').textContent=signed ? address : 'Device profile';
     el('profile-open').lastChild.textContent=signed ? address : 'My profile';
     el('identity').textContent=signed ? 'Wallet watchlist · server storage may reset on free hosting. Keep a device copy.' :
@@ -112,6 +114,7 @@ export function setupWatchlist(current, openPool) {
       const quote = prices.get(item.pool);
       const detail = document.createElement('small');
       detail.textContent = quote?.price != null ? price(quote.price) + ' · 24h ' + (quote.change == null ? '—' : (quote.change>0?'+':'')+quote.change+'%') : 'Quote unavailable';
+      identify(open,{...item,...quote});
       open.append(detail);
       open.onclick = () => { panel.close(); openPool(item.pool); };
       remove.textContent = 'Remove'; remove.setAttribute('aria-label','Remove '+item.label);
@@ -170,7 +173,8 @@ export function setupWatchlist(current, openPool) {
   }
   function show() {
     detect();
-    panel.showModal(); render();
+    panel.showModal(); render();panel.scrollTop=0;
+    for(const tab of panel.querySelectorAll('[data-jump]'))tab.removeAttribute('data-current');
     run(refresh);
     clearInterval(tick);
     tick = setInterval(() => { if (!document.hidden && state.favorites.length) run(refresh); },60_000);

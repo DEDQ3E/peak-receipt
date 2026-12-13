@@ -1,3 +1,6 @@
+import {identify,exchange,localLogo} from './identity.js';
+import './buttons.js';
+import './brief.js';
 import {updateEvidence,setupDesk} from './desk.js';
 import {setupTools,showContext,recordVisit} from './tools.js';
 import { setupWatchlist } from './watchlist.js';
@@ -33,6 +36,7 @@ let replayTimer;
 
 function browseMarkets() {
   if (!ui['market-browser'].open) ui['market-browser'].showModal();
+  ui['market-browser'].scrollTop=0;
   ui.pool.focus();
   ui.pool.select();
 }
@@ -40,7 +44,7 @@ ui['choose-market'].onclick = ui['wire-all'].onclick = browseMarkets;
 ui['nav-markets'].onclick = event => { event.preventDefault(); browseMarkets(); };
 if (location.hash==='#live-markets') browseMarkets();
 document.addEventListener('keydown', event => {
-  if (event.key==='/' && !event.ctrlKey && !event.metaKey && !document.querySelector('dialog[open]') && !event.target.matches('input,select,textarea')) {
+  if (event.key==='/' && !document.body.classList.contains('chart-open') && !event.ctrlKey && !event.metaKey && !document.querySelector('dialog[open]') && !event.target.matches('input,select,textarea')) {
     event.preventDefault();
     browseMarkets();
   }
@@ -97,7 +101,41 @@ for (const sizing of document.querySelectorAll('.plot-sizing')) {
   });
 }
 
+function syncDeck(){
+  ui['chart-time'].value=ui.second.value;
+  ui['chart-deck-note'].hidden=Number(ui.second.value)===60;
+  ui['chart-deck-note'].textContent='Replay · '+ui.second.value+'s of 60s · peak analysis uses the full minute';
+  ui['replay-time'].textContent=ui.second.value+'s';
+  ui['chart-play'].disabled=ui['chart-time'].disabled=!coverage;
+  styleRange(ui['chart-time']);
+}
+ui['chart-play'].onclick=()=>ui.play.click();
+ui['chart-time'].oninput=()=>{
+  const t=ui['chart-time'].value;
+  stopReplay();
+  if(windowMode)ui.executions.click();
+  ui.second.value=t;
+  renderReplay();
+};
+const card=document.querySelector('.chart-card');
+function expandChart(open){
+  card.classList.toggle('expanded',open);
+  ui['full-view'].setAttribute('aria-pressed',String(open));
+  ui['full-view'].textContent=open?'Restore':'Expand';
+  for(const other of document.querySelectorAll('body > header,body > footer,main > :not(#workspace),#workspace > :not(.work-grid),.work-grid > :not(.chart-card)')){
+    other.inert=open;
+  }
+  document.body.classList.toggle('chart-open',open);
+  if(open)card.scrollTop=0;
+  ui['full-view'].focus({preventScroll:true});
+  requestAnimationFrame(redraw);
+}
+ui['full-view'].onclick=()=>expandChart(!card.classList.contains('expanded'));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&card.classList.contains('expanded'))expandChart(false);});
+document.querySelector('.trade-link').addEventListener('click',()=>{if(card.classList.contains('expanded'))expandChart(false);});
 function stopReplay() {
+  ui['chart-play'].textContent='Replay';
+  ui['chart-play'].setAttribute('aria-pressed','false');
   clearInterval(replayTimer);
   replayTimer = undefined;
   ui.play.textContent = 'Replay minute';
@@ -154,10 +192,12 @@ function drawComparison(band) {
     const bar=node('meter');
     bar.min=0; bar.max=largest; bar.value=item.sold;
     bar.setAttribute('aria-label',sample.series.symbol+' observed sales in USD');
+    bar.setAttribute('aria-valuetext',(item.complete?'':'At least ')+money(item.sold)+' in observed sales');
     const link=node('a',sample.series.symbol+' / '+sample.series.quote);
     const target=new URL(sample.href || urlFor('/',{case:sample.id,minute:sample.minute}),location.origin);
     target.searchParams.set('band',band);
     link.href=target.href; link.target='_blank'; link.rel='noopener';
+    identify(link,sample.series);
     const label=node('div');
     label.append(link,node('small',utcMinute(sample.minute)));
     const value=node('div');
@@ -263,7 +303,7 @@ function redraw() {
   const chart = canvasContext(ui['price-chart']);
   const trades = visibleTrades();
   ui['price-key'].textContent = '';
-  for (const [label, type] of windowMode ? [['Selected','sell'],['Other','buy'],['Price band','band']] : [['Median','sell'],['Range','buy'],['Price band','band']]) {
+  for (const [label, type] of windowMode ? [['Rising','rise'],['Falling','sell'],['Price band','band']] : [['Median','sell'],['Range','buy'],['Price band','band']]) {
     const key = node('span', label);
     const swatch = node('i');
     swatch.className = 'swatch ' + type;
@@ -271,8 +311,8 @@ function redraw() {
     ui['price-key'].append(key);
   }
   ui['chart-note'].textContent = windowMode
-    ? (interval/60)+'m OHLC · recorded minutes in this window only · UTC'
-    : coverage ? trades.length + ' observed swaps · ' + shortTime(candle[0]) + ' UTC · median and range per second · dotted spans have no swaps'
+    ? (interval/60)+'m OHLC · selected candle shaded · volume in USD · UTC'
+    : coverage ? trades.length + ' observed swaps · ' + shortTime(candle[0]) + ' UTC · median, range and volume per second · dashed gaps have no swaps'
       : tradeError || 'Loading swap prices…';
   ui['plot-help'].textContent = 'Wheel to zoom time. Drag the bottom axis for time or the price axis for height. Drag the plot to pan. Double-click to fit.';
   ui['price-chart'].setAttribute('aria-label', ui['chart-note'].textContent);
@@ -332,7 +372,9 @@ function renderReplay() {
   const live=summarize(candle,running,Number(ui.band.value),false);
   ui.running.textContent=running.length+' swaps so far · '+money(live.sold)+' sold near the final high · '+money(live.total)+' in sells';
   if(!windowMode)redraw();
+  renderTerrain();
   styleRange(ui.second);
+  syncDeck();
   ui.position.textContent = ui.second.value + ' / 60 s';
   const result = summarize(candle, coverage?.trades ?? [], Number(ui.band.value), coverage?.complete ?? false);
   drawRows(result);
@@ -347,7 +389,7 @@ function renderReceipt() {
   const change = (candle[2] / candle[1] - 1) * 100;
   const lower = coverage?.complete ? '' : '≥ ';
   const move = percent.format(change);
-  ui['case-stamp'].textContent = (activeCase ? 'ARCHIVED CASE' : 'ONCHAIN CASE') + '  /  SOLANA  ·  ' + utcMinute(candle[0]);
+  ui['case-stamp'].textContent = (activeCase ? 'Archive' : 'Onchain') + '  /  Solana  ·  ' + utcMinute(candle[0]);
   ui['move-title'].textContent = change === 0 ? series.symbol + ' held its open.' :
     series.symbol + ' spiked ' + (move === '0' ? '<0.1' : move) + '%.';
   ui['sale-title'].textContent = coverage
@@ -393,11 +435,12 @@ function renderReceipt() {
     bar.style.setProperty('--amount',(data.share || 0)*100+'%');
     const share=data.share==null?'—':percent.format(data.share*100)+'%';
     button.replaceChildren(node('strong',cutoff+'%'),bar,node('small',share));
-    button.setAttribute('aria-label',button.textContent+' · cutoff and share of sales');
+    button.setAttribute('aria-label',cutoff+'% '+share+' · cutoff and share of sales');
   }
   ui['share-link'].disabled = false;
   ui.play.disabled = ui.second.disabled = !coverage;
   styleRange(ui.second);
+  syncDeck();
   ui.position.textContent = ui.second.value + ' / 60 s';
   ui.running.textContent='';
   updateEvidence(series,candle,coverage,band);
@@ -421,11 +464,6 @@ async function selectMinute(value) {
   ui.minute.value = String(candle[0]);
   ui['prev-minute'].disabled = ui.minute.selectedIndex <= 0;
   ui['next-minute'].disabled = ui.minute.selectedIndex >= ui.minute.length-1;
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (const canvas of [ui['price-chart'], ui.terrain, ui['tape-chart']]) {
-      canvas.animate([{filter:'brightness(1.38)'},{filter:'brightness(1)'}],{duration:320,easing:'ease-out'});
-    }
-  }
   visibleRows = 14;
   tradeError = '';
   actionStatus('');
@@ -488,8 +526,17 @@ async function openSeries(next, saved, selected) {
   ui.workspace.hidden = false;
   ui['terrain-symbol'].textContent = series.symbol + ' / ' + series.quote;
   ui.pair.textContent = series.symbol + ' / ' + series.quote;
-  ui.mode.textContent = saved ? 'Saved onchain snapshot' : 'CoinGecko onchain data';
+  identify(ui.pair,series);
+  ui.mode.textContent = saved ? 'Saved snapshot' : 'Onchain market';
   ui.window.textContent = utcMinute(series.start).slice(0,10) + '  ·  ' + shortTime(series.start) + '–' + (dateTime(series.start).slice(0,10) === dateTime(series.end).slice(0,10) ? shortTime(series.end) + ' UTC' : utcMinute(series.end));
+  ui['token-address'].textContent=series.base;
+  ui['pool-address'].textContent=series.pool;
+  ui['pair-detail'].open=false;
+  ui['copy-mint'].textContent='Copy token address';
+  ui['copy-mint'].onclick=async()=>{
+    try{await navigator.clipboard.writeText(next.base);if(series===next)ui['copy-mint'].textContent='Address copied';}
+    catch{ui['copy-mint'].textContent='Select the address above to copy';}
+  };
   ui['source-pool'].href = 'https://www.geckoterminal.com/solana/pools/' + encodeURIComponent(series.pool);
   for (const button of ui['case-buttons'].children) {
     button.setAttribute('aria-pressed', String(button.dataset.case === saved?.id));
@@ -601,6 +648,7 @@ function addCases() {
       ui.band.value = DEFAULT_BAND;
       openSaved(saved);
     });
+    identify(button.querySelector('strong'),saved.series);
     ui['case-buttons'].append(button);
   }
 }
@@ -610,6 +658,20 @@ function resetSearch() {
   ui.markets.replaceChildren();
 }
 
+ui['clear-date'].onclick=()=>{
+  ui.end.value='';
+  ui.end.closest('details').open=false;
+  status('');
+  ui.pool.focus();
+};
+ui['market-browser'].addEventListener('keydown',event=>{
+  if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+  const items=[ui.pool,...ui.markets.querySelectorAll('button')];
+  const index=items.indexOf(event.target);
+  if(index<0||items.length===1)return;
+  event.preventDefault();
+  items[(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+});
 function selectedEnd() {
   const raw = ui.end.value.trim().replace(' ', 'T');
   if (!raw) return undefined;
@@ -648,7 +710,7 @@ async function findMarket() {
     for (const market of markets) {
       const button = node('button');
       button.type = 'button';
-      button.append(node('strong',market.name),node('b',market.price === null ? '—' : price(market.price)),
+      button.append(node('strong',market.name),node('b',Number.isFinite(market.price) ? price(market.price) : 'Unavailable'),
         node('small',(market.dex || 'Solana') + ' · ' + market.pool.slice(0,6) + '…' + market.pool.slice(-5)));
       button.addEventListener('click', () => {
         let until;
@@ -656,6 +718,8 @@ async function findMarket() {
         resetSearch();
         openLive(market.pool,until);
       });
+      identify(button.querySelector('strong'),market);
+      exchange(button.querySelector('small'),market.dex);
       ui.markets.append(button);
     }
   } catch (error) { if (!controller.signal.aborted) status(error.message,true,findMarket); }
@@ -679,6 +743,9 @@ ui.second.addEventListener('input', () => { stopReplay(); renderReplay(); });
 ui.play.addEventListener('click', () => {
   if (replayTimer) return stopReplay();
   if (Number(ui.second.value) === MINUTE) ui.second.value = 0;
+  if(windowMode)ui.executions.click();
+  ui['chart-play'].textContent='Pause';
+  ui['chart-play'].setAttribute('aria-pressed','true');
   ui.play.textContent = 'Pause replay';
   ui.play.setAttribute('aria-pressed', 'true');
   renderReplay();
@@ -694,6 +761,7 @@ const intervals=[ui.executions,ui.candles,ui.five,ui.fifteen,ui.hourly];
 for (const button of intervals) {
   button.addEventListener('click', () => {
     clearCursor();
+    if(button!==ui.executions&&Number(ui.second.value)<60){stopReplay();ui.second.value=60;renderReplay();}
     windowMode = button !== ui.executions;
     interval = button === ui.hourly ? 3600 : button===ui.fifteen?900:button === ui.five ? 300 : 60;
     ui.fifteen.setAttribute('aria-pressed',String(interval===900));
@@ -754,7 +822,7 @@ function inspectColumn(plot, fraction) {
   } else {
     focusedColumn = second;
     const timeLabel = dateTime(candle[0]+second).slice(11,19)+' UTC';
-    const unreplayed = plot.canvas === ui['tape-chart'] && second >= Number(ui.second.value);
+    const unreplayed = second >= Number(ui.second.value);
     if (!coverage || !bin || unreplayed) {
       message = timeLabel + '\n' + (unreplayed ? 'Ahead of replay' : tradeError || 'Loading swaps…');
     } else {
@@ -780,9 +848,9 @@ function inspectColumn(plot, fraction) {
     if (ratio<0 || ratio>1) { target.line.hidden=true; target.tip.hidden=true; continue; }
     const x = left + ratio*(right-left);
     target.line.style.left = x+'px';
-    const value = isCandle ? selected[4] : bin?.median;
+    const value = isCandle ? selected[4] : second>=Number(ui.second.value)?null:bin?.median;
     if (isPrice && value != null) {
-      target.level.hidden = coords.y(value)<coords.top || coords.y(value)>coords.bottom;
+      target.level.hidden = coords.y(value)<coords.top || coords.y(value)>coords.floorY;
       target.level.style.top = coords.y(value)+'px';
     }
     if (active) {
@@ -900,7 +968,7 @@ ui.export.addEventListener('click', () => {
   canvas.height = 630;
   drawReceiptCard(canvas.getContext('2d'), {
     series, candle, coverage, result, band: ui.band.value,
-    sourceUrl: new URL(currentRoute(), location.href).href,
+    logo:localLogo(ui.pair),sourceUrl: new URL(currentRoute(), location.href).href,
   });
   const filename = 'peak-receipt-' + candle[0] + '.png';
   canvas.toBlob(blob => {
@@ -917,11 +985,15 @@ ui.export.addEventListener('click', () => {
 
 function renderTerrain() {
   if (!series || !candle) return;
-  const trades = coverage?.trades ?? [];
+  const trades = visibleTrades();
   ui['terrain-caption'].textContent = coverage ? 'Observed USD per second' : tradeError || 'Loading volume…';
   ui['terrain-time'].textContent = shortTime(candle[0]) + ' UTC';
   drawFlow(ui.terrain, trades, candle[0]);
 }
+new MutationObserver(()=>{
+  if(!candle||!series)return;
+  redraw();renderTerrain();
+}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 const terrainResize = new ResizeObserver(renderTerrain);
 terrainResize.observe(ui.terrain);
 const resize = new ResizeObserver(redraw);
@@ -1010,7 +1082,7 @@ function advanceTour(){
 }
 ui.tour.onclick=async()=>{
   step=0;
-  if(todayPool) await ui.today.onclick();
+  if(!candle&&todayPool) await ui.today.onclick();
   if(!candle) return browseMarkets();
   ui['tour-step'].hidden=false;advanceTour();
 };
@@ -1019,6 +1091,11 @@ ui['end-tour'].onclick=()=>{ui['tour-step'].hidden=true;};
 const marketBoard = document.getElementById('feed-rows');
 const feedState = document.getElementById('feed-state');
 let feedRequested = 0, feedBusy = false, feedTime = '';
+ui['wire-next'].onclick=()=>{
+  const wire=ui['wire-quotes'];
+  wire.scrollTo({left:wire.scrollLeft+wire.clientWidth>=wire.scrollWidth-3?0:wire.scrollLeft+wire.clientWidth+4,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+};
+new ResizeObserver(()=>{const w=ui['wire-quotes'];ui['wire-next'].hidden=w.scrollWidth<=w.clientWidth+1;}).observe(ui['wire-quotes']);
 async function refreshFeed() {
   if (document.hidden || feedBusy || Date.now() - feedRequested < 60000) return;
   feedRequested = Date.now();
@@ -1038,6 +1115,8 @@ async function refreshFeed() {
       change.className = market.change < 0 ? 'down' : market.change > 0 ? 'up' : '';
       row.append(node('small',market.dex), node('strong',market.name),
         node('span',market.price == null ? '—' : price(market.price)), change);
+      identify(row.querySelector('strong'),market);
+      exchange(row.querySelector('small'),market.dex);
       row.onclick = async () => {
         resetSearch();
         ui.pool.value = market.pool;
@@ -1051,14 +1130,22 @@ async function refreshFeed() {
       return row;
     });
     const wire=ui['wire-quotes'];
+    const wireLeft=wire.scrollLeft;
     const previousFocus=document.activeElement?.dataset.wire;
+    const previous=new Map([...wire.children].map(el=>[el.dataset.wire,Number(el.dataset.price)]));
     wire.replaceChildren(...rows.map((market,i)=>{
       const button=node('button');button.type='button';button.dataset.wire=market.pool;
       button.append(node('strong',market.name),node('span',market.change==null?'—':(market.change>0?'+':'')+market.change.toFixed(1)+'%'));
       button.lastChild.className=market.change>0?'up':market.change<0?'down':'';
+      identify(button.querySelector('strong'),market);
+      button.dataset.price=market.price??'';
+      const last=previous.get(market.pool);
+      if(last&&market.price&&market.price!==last)button.classList.add(market.price>last?'tick-rise':'tick-fall');
       button.title='24h price change · Open '+market.name;button.onclick=entries[i].onclick;
       return button;
     }));
+    wire.scrollLeft=wireLeft;
+    ui['wire-next'].hidden=wire.scrollWidth<=wire.clientWidth+1;
     if(previousFocus) [...wire.children].find(b=>b.dataset.wire===previousFocus)?.focus({preventScroll:true});
     marketBoard.replaceChildren(...entries);
     entries.find(row => row.dataset.pool === focused)?.focus({preventScroll:true});

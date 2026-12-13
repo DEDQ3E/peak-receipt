@@ -1,25 +1,27 @@
-# Three-minute recording plan
+# Peak Receipt walkthrough
 
-| Seconds | Action and narration |
-|---|---|
-| 0–12 | Show the headline. A Solana price spiked 24.5%. How much actually sold near the top? |
-| 12–26 | Select the archived $SAD minute. Only $1.01 of $60.38 in sell volume traded within 5% of that high. |
-| 26–42 | Hover over the price plot. Empty seconds mean there were no observed swaps. Inspect the candle history and the pool creation time. |
-| 42–60 | Move the threshold. We recalculate the same trades at several cutoffs. Incomplete pages suppress the percentage. |
-| 60–80 | Replay trades. Filter near-high sells, open the Solana signature and show the source. |
-| 80–100 | Pin the minute, switch to Pistacio and restore 5%. Its smaller spike had $624.40 near the high. A bigger spike did not mean more selling there. |
-| 100–120 | Open the top trending pool. Read the actual timestamp and current result aloud. Explain the difference between current liquidity and historical trades. |
-| 120–135 | Save the report. Open the public program example. No wallet is needed to read the data. |
-| 135–150 | Copy a receipt with its UTC minute and source. Show the exported image. |
-| 150–165 | Expand a weekly sector. Show how a writer can embed the latest edition. |
-| 165–180 | Open Method and Status. This measures observed trades in one pool. It cannot promise the same price for a new order. |
+00:00  A Solana token spiked 24.5%. How much actually sold near the top?
 
-## Recorded version
+00:08  Only $1.01 of $60.38 in sales traded within 5% of the high.
 
-The included 75-second cut uses 15 five-second screen captures with English captions. The longer plan above is for a narrated live recording.
+00:16  Replay the actual swaps. Dashed spans mark gaps between observed trades.
 
-## X drafts
+00:24  Move the cutoff. Every figure updates from the same recorded swaps.
 
-1. A 24.5% Solana spike. Just $1.01 sold within 5% of the minute high. Peak Receipt follows the trades behind a candle, down to the Solana signatures. See the Dec 8 $SAD case [link] @coingecko_api @superteam
+00:32  Peak Score combines sell share, transaction count and concentration.
 
-2. Which spike saw more selling near the high? $SAD rose 24.5%, Pistacio 20.2%. In these two minutes the smaller spike saw $624.40 near the high versus $1.01. Change the threshold and inspect the trades [link] @coingecko_api @superteam
+00:40  Verify the qualifying sale using its Solana transaction signature.
+
+00:48  A smaller spike in Pistacio saw $624.40 sell near the high. Same cutoff, different result.
+
+00:56  Create a shareable chart with the time, the source and the actual volume.
+
+01:04  Scan trending Solana pools. Each row opens the minute behind the spike.
+
+01:12  The daily brief compares five-minute highs with prices 15 minutes later.
+
+01:20  Across 750 spikes, 643 had complete coverage and positive sales.
+
+01:28  Sixteen of those 643 had no observed sales within 5% of the high.
+
+01:36  Explore the weekly sector report or investigate a spike yourself at Peak Receipt.

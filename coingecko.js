@@ -17,6 +17,14 @@ function hasBase58Bytes(value, bytes) {
 
 export const isPool = value => hasBase58Bytes(value, 32);
 
+function identity(row,body){
+  const id=row.relationships?.base_token?.data?.id;
+  const mint=id?.replace(/^solana_/,'');
+  if(!isPool(mint))return {};
+  const image=body.included?.find(t=>t.id===id)?.attributes?.image_url;
+  return {mint,image:/^https:\/\/(assets\.geckoterminal\.com|coin-images\.coingecko\.com|assets\.coingecko\.com)\//.test(image)?image:null};
+}
+
 export class ApiError extends Error {
   constructor(status, message) {
     super(message);
@@ -110,14 +118,15 @@ export function makeCoinGecko(key, fetcher = fetch) {
   return {
     usage() { return { totalCalls,lastSuccess,lastFailure,minuteCalls:calls.filter(t=>t>Date.now()-60000).length }; },
     async context(pool) {
-      const row = (await get('pools/'+pool,{})).data;
+      const body=await get('pools/'+pool,{include:'base_token'});
+      const row=body.data;
       const mint = row?.relationships?.base_token?.data?.id?.replace(/^solana_/,'');
       if (!isPool(mint)) throw new ApiError(502,'Missing base token.');
       const a = row.attributes;
       let holders=null;
       try { holders=(await get('tokens/'+mint+'/info',{})).data?.attributes?.holders; }
       catch (error) { if(!(error instanceof ApiError)) throw error; }
-      return {mint,created:a.pool_created_at,reserve:a.reserve_in_usd ?? null,volume:a.volume_usd?.h24 ?? null,
+      return {...identity(row,body),mint,created:a.pool_created_at,reserve:a.reserve_in_usd ?? null,volume:a.volume_usd?.h24 ?? null,
         holders:holders?.count ?? null,holderTime:holders?.last_updated ?? null,at:Date.now()};
     },
     async balances(address,page) {
@@ -146,31 +155,35 @@ export function makeCoinGecko(key, fetcher = fetch) {
           reserve:row.attributes.reserve_in_usd ?? null,volume:row.attributes.volume_usd?.h24 ?? null}));
     },
     async trending(page=1,limit=6) {
-      const body = await get('trending_pools', {duration: '24h', page: String(page)});
+      const body = await get('trending_pools', {include:'base_token',duration: '24h', page: String(page)});
       if (!Array.isArray(body?.data)) throw new ApiError(502, 'CoinGecko returned an invalid market feed.');
       return body.data.filter(row => isPool(row?.attributes?.address) && row.attributes.name).slice(0, limit).map(row => {
         const a = row.attributes;
         const change = a.price_change_percentage?.h24;
-        return { pool: a.address, name: a.name, dex: row.relationships?.dex?.data?.id || 'Solana',
+        return { ...identity(row,body), pool: a.address, name: a.name, dex: row.relationships?.dex?.data?.id || 'Solana',
           price: Number(a.base_token_price_usd) > 0 ? Number(a.base_token_price_usd) : null,
           change: change != null && change !== '' && Number.isFinite(Number(change)) ? Number(change) : null };
       });
     },
     async quotes(pools) {
-      const body = await get('pools/multi/' + pools.join(','), {});
+      const body = await get('pools/multi/' + pools.join(','), {include:'base_token'});
       if (!Array.isArray(body.data)) throw new ApiError(502,'Invalid quote response.');
       function numeric(raw) { return raw != null && raw !== '' && Number.isFinite(Number(raw)) ? Number(raw) : null; }
-      return body.data.map(({attributes:a}) => ({pool:a.address,price:numeric(a.base_token_price_usd),change:numeric(a.price_change_percentage?.h24)}));
+      return body.data.map(row => ({...identity(row,body),pool:row.attributes.address,price:numeric(row.attributes.base_token_price_usd),change:numeric(row.attributes.price_change_percentage?.h24)}));
     },
     async search(query) {
-      const body = await get('/api/v3/onchain/search/pools', { query, network: 'solana' });
+      const body = await get('/api/v3/onchain/search/pools', { query, network: 'solana', include:'base_token' });
       if (!Array.isArray(body.data)) throw new ApiError(502, 'CoinGecko returned invalid search results.');
       return body.data.filter(row => row?.id?.startsWith('solana_') && isPool(row.attributes?.address)).slice(0, 6).map(row => {
         const a = row.attributes;
         const usd = Number(a.base_token_price_usd);
-        return { pool: a.address, name: a.name, dex: row.relationships?.dex?.data?.id,
+        return { ...identity(row,body), pool: a.address, name: a.name, dex: row.relationships?.dex?.data?.id,
           price: Number.isFinite(usd) && usd > 0 ? usd : null };
       });
+    },
+    async dailyBars(pool,end) {
+      const body=await get('pools/'+pool+'/ohlcv/minute',{currency:'usd',aggregate:'5',limit:'288',before_timestamp:String(end-1)});
+      return readCandles(body,end-86400,end);
     },
     async lifetime(pool,end) {
       const data=await get('pools/'+pool+'/ohlcv/day',{currency:'usd',limit:'1000',before_timestamp:String(end-1)});

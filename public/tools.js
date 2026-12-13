@@ -1,3 +1,4 @@
+import {identify,remember} from './identity.js';
 const get=id=>document.getElementById(id);
 const key='peak-receipt.research';
 let device;
@@ -24,6 +25,8 @@ export async function showContext(pool) {
   box.textContent='Fetching current pool context…';
   try {
     const data=await read('/api/context?address='+encodeURIComponent(pool));
+    remember({...data,pool});
+    if(document.getElementById('source-pool').href.endsWith('/'+pool))identify(document.getElementById('pair'),{...data,pool});
     if(pool!==contextId) return;
     box.replaceChildren();
     for(const [label,value] of [['Liquidity',format(data.reserve)],['24h volume',format(data.volume)],['Token holders',data.holders?.toLocaleString('en-US') ?? 'Unavailable'],['Current snapshot',new Date(data.at).toISOString().slice(0,16).replace('T',' ')+' UTC']]){
@@ -31,17 +34,46 @@ export async function showContext(pool) {
       strong.textContent=value;group.append(label,strong);box.append(group);
     }
     const note=document.createElement('small');
-    note.textContent=(data.reserve!=null && Number(data.reserve)===0?'Zero reported liquidity. ':'')+'Current pool figures can differ from the selected minute. '+(data.holderTime?'Holders updated '+data.holderTime:'');
+    note.textContent=(data.reserve!=null && Number(data.reserve)===0?'Zero reported liquidity. ':'')+'Current pool figures can differ from the selected minute. '+(data.holderTime?'Holders updated '+String(data.holderTime).slice(0,16).replace('T',' ')+' UTC':'');
     box.append(note);
     return data.created;
   } catch(error) { if(contextId===pool) box.textContent='Current liquidity, volume and holders unavailable. '+error.message; }
 }
 export function recordVisit(rows,at) {
   const matches=rows.filter(r=>previous?.prices?.[r.pool]>0 && r.price>0);
-  get('changes').textContent=previous ? 'Since '+new Date(previous.at).toISOString().slice(0,16)+' UTC · '+(matches.length?matches.map(r=>r.name+' '+((r.price/previous.prices[r.pool]-1)*100).toFixed(2)+'%').join(' · '):'No overlapping quotes.') : 'Your next visit will compare matching trending pools.';
+  get('changes').textContent=previous ? 'Since '+new Date(previous.at).toISOString().slice(0,16).replace('T',' ')+' UTC · '+(matches.length?matches.map(r=>r.name+' '+((r.price/previous.prices[r.pool]-1)*100).toFixed(2)+'%').join(' · '):'No overlapping quotes.') : 'Your next visit will compare matching trending pools.';
   device.visit={at,prices:Object.fromEntries(rows.map(r=>[r.pool,r.price]))};persist();
 }
 export function setupTools(current) {
+  const drawer=get('profile');
+  const shortcuts=[...drawer.querySelectorAll('[data-jump]')];
+  const markSection=active=>{
+    for(const tab of shortcuts){
+      tab.toggleAttribute('data-current',tab===active);
+      if(tab===active)tab.setAttribute('aria-current','location');
+      else tab.removeAttribute('aria-current');
+    }
+  };
+  for (const button of shortcuts) {
+    button.setAttribute('aria-controls',button.dataset.jump);
+    button.onclick=()=>{
+      const heading=get(button.dataset.jump);
+      heading.scrollIntoView({block:'start',behavior:'instant'});
+      heading.focus({preventScroll:true});
+      markSection(button);
+    };
+  }
+  drawer.addEventListener('scroll',()=>{
+    if(!drawer.open)return;
+    const edge=drawer.querySelector('.profile-index').getBoundingClientRect().bottom+18;
+    const bottom=drawer.scrollHeight-drawer.clientHeight-drawer.scrollTop<2;
+    const active=shortcuts.findLast(tab=>get(tab.dataset.jump).getBoundingClientRect().top<=edge);
+    const target=shortcuts.find(tab=>get(tab.dataset.jump)===document.activeElement);
+    // Short sections may share a final scroll position on large displays.
+    if(bottom && target && get(target.dataset.jump).getBoundingClientRect().top>=edge-6)markSection(target);
+    else markSection(bottom?shortcuts.at(-1):active);
+  },{passive:true});
+  drawer.addEventListener('close',()=>markSection(null));
   const offline=()=>{get('offline').hidden=navigator.onLine;};
   window.addEventListener('offline',offline);window.addEventListener('online',offline);offline();
   function library(){
@@ -52,7 +84,12 @@ export function setupTools(current) {
       if(typeof report.href!=='string' || !report.href.startsWith('/?')) continue;
       a.href=report.href;
       const date=new Date(report.minute*1000);
-      a.textContent=report.title+' · '+(device.timezone==='Local'?date.toLocaleString('en-US'):date.toISOString())+' · '+report.summary;
+      const title=document.createElement('strong'),when=document.createElement('time'),note=document.createElement('span');
+      title.textContent=report.title;
+      when.dateTime=date.toISOString();
+      when.textContent=device.timezone==='Local'?date.toLocaleString('en-US'):date.toISOString().slice(0,16).replace('T',' ')+' UTC';
+      note.textContent=report.summary;
+      a.append(title,when,note);
       list.append(a);
     }
   }
@@ -61,6 +98,7 @@ export function setupTools(current) {
     if(!report) return;
     device.reports=[report,...reports().filter(r=>r.href!==report.href)];
     persist();library();get('profile-open').click();
+    document.querySelector('[data-jump="lib-title"]').click();
   };
   let generation=0;
   window.addEventListener('profile-address',event=>{
@@ -114,8 +152,10 @@ export function setupTools(current) {
     link.href=URL.createObjectURL(new Blob([JSON.stringify({device,watchlist:JSON.parse(localStorage.getItem('peak-receipt.device-watchlist.v1')||'[]')},null,2)],{type:'application/json'}));
     link.download='peak-receipt-device.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
   };
-  get('erase').onclick=()=>{
-    if(!confirm('Clear reports, preferences, visit history and the device watchlist?')) return;
+  const clear=get('clear-data');
+  get('erase').onclick=()=>{clear.returnValue='';clear.showModal();};
+  clear.onclose=()=>{
+    if(clear.returnValue!=='erase')return;
     localStorage.removeItem(key);localStorage.removeItem('peak-receipt.device-watchlist.v1');location.reload();
   };
 }

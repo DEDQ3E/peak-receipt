@@ -7,32 +7,35 @@
   <meta property="og:image" content="OG_IMAGE"><meta property="og:title" content="Peak Receipt | Solana sales near the high"><meta name="twitter:card" content="summary_large_image"><title>Peak Receipt — Solana trade analysis</title>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
-<link rel="stylesheet" href="/release.css"><link rel="stylesheet" href="/desk.css"></head>
+<link rel="stylesheet" href="/release.css"><link rel="stylesheet" href="/desk.css"><link rel="stylesheet" href="/terminal.css"></head>
 <body>
   <header class="masthead">
     <div class="shell masthead-inner">
-      <a class="brand" href="/" aria-label="Peak Receipt home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Peak Receipt</a>
-      <nav aria-label="Sections"><a id="nav-markets" aria-haspopup="dialog" href="#live-markets"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6m0 13h18M6 15l4-5 4 2 6-7"/></svg>Markets</a><a href="/scanner">Scanner</a><a href="/research">Research</a><a href="#tape-title"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Trades</a><button id="tour">Tour</button><button type="button" id="help-open" aria-haspopup="dialog"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c4-1 7 0 9 2 3-2 6-3 9-2v13c-4-1-7 0-9 2-3-2-6-3-9-2zM12 7v13"/></svg>Guide</button><a href="/weekly">Weekly report</a></nav>
+      <a class="brand" href="/" aria-label="Peak Receipt home"><svg class="peak-mark" width="38" height="32" fill="none" viewBox="0 0 42 32" aria-hidden="true"><path fill="currentColor" d="M1 28 15 5h7L8 28zM12 28 27 3h7L19 28z"/><path fill="var(--trace)" d="m23 28 10-17 8 17h-7l-2-5-2.8 5Z"/></svg>Peak Receipt</a>
+      <nav aria-label="Sections"><a id="nav-markets" aria-haspopup="dialog" href="#live-markets"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6m0 13h18M6 15l4-5 4 2 6-7"/></svg>Markets</a><a href="/scanner">Scanner</a><a href="/research">Research</a><a href="#tape-title"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Trades</a><button id="tour">Tour</button><button type="button" id="help-open" aria-haspopup="dialog"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c4-1 7 0 9 2 3-2 6-3 9-2v13c-4-1-7 0-9 2-3-2-6-3-9-2zM12 7v13"/></svg>Guide</button><a href="/scanner?brief=1" class="nav-brief">Daily brief</a><a href="/weekly">Weekly report</a></nav>
       <button type="button" id="profile-open" aria-haspopup="dialog"><svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M4.5 20c0-4.1 3.2-6.5 7.5-6.5s7.5 2.4 7.5 6.5"/></svg>My profile</button>
     </div>
   </header>
   <dialog id="profile" aria-labelledby="profile-title">
     <div class="guide-head"><h2 id="profile-title">My profile</h2><form method="dialog"><button aria-label="Close profile">×</button></form></div>
     <div class="account-strip"><span class="account-mark" aria-hidden="true">PR</span><div><strong id="account-name">Device profile</strong><p id="identity"></p></div></div>
+    <div class="profile-index" role="group" aria-label="Profile shortcuts"><button type="button" data-jump="watch-title">Watchlist</button><button type="button" data-jump="lib-title">Reports</button><button type="button" data-jump="assets-title">Assets</button><button type="button" data-jump="pref-title">Display</button></div>
     <div class="account-controls"><label id="wallet-field" for="wallet-choice">Sign in with a Solana wallet<select id="wallet-choice"></select></label><button id="login" type="button" class="primary">Connect wallet</button><button type="button" id="copy-wallet" hidden>Copy address</button><button id="logout" type="button" hidden>Sign out</button></div>
-    <label>Watchlist alerts<select id="alert-level"><option value="0">Off</option><option value="2">2% move</option><option value="5">5% move</option><option value="10">10% move</option></select></label><p>In this tab only, while visible. Compares each watched price with its first quote or last alert. Checked every minute.</p><section id="watch-section"><header class="watch-head"><h3>Watchlist <span id="watch-count">0</span></h3><button type="button" id="browse-markets">Browse markets ↗</button></header><button id="import-device" type="button" hidden>Copy device markets to wallet</button><label id="filter-label" hidden>Find a saved market<input id="watch-filter" type="search" placeholder="Ticker, mint or pool address" autocomplete="off"></label><div id="watch-list"></div></section>
+    <p id="profile-status" role="status"></p>
+    <label class="alert-setting">Watchlist alerts<select id="alert-level"><option value="0">Off</option><option value="2">2% move</option><option value="5">5% move</option><option value="10">10% move</option></select></label><p class="helper">Checked each minute while this tab is visible. Changes are measured from the first quote or last alert.</p><section id="watch-section"><header class="watch-head"><h3 tabindex="-1" id="watch-title">Watchlist <span id="watch-count">0</span></h3><button type="button" id="browse-markets">Browse markets ↗</button></header><button id="import-device" type="button" hidden>Copy device markets to wallet</button><label id="filter-label" hidden>Find a saved market<input id="watch-filter" type="search" placeholder="Ticker or pool address" autocomplete="off"></label><div id="watch-list"></div></section>
     <section class="local-tools">
-      <h3>Research library</h3><p>Saved reports, preferences and last visit are stored in this browser.</p><div id="library"></div>
-      <h3>Read-only Solana portfolio</h3><p>Address lookups go to CoinGecko. No signature needed.</p>
+      <h3 tabindex="-1" id="lib-title">Research library</h3><p>Saved reports, preferences and last visit are stored in this browser.</p><div id="library"></div>
+      <h3 tabindex="-1" id="assets-title">Read-only Solana portfolio</h3><p>Address lookups go to CoinGecko. No signature needed.</p>
       <form id="lookup"><label for="address">Public address</label><input id="address" required maxlength="44" autocomplete="off"><button>Inspect assets</button><button type="button" id="example-wallet">Example · Jupiter program</button></form>
       <p id="balance-state" role="status"></p><div id="assets"></div><button id="more-assets" hidden>Next 20 assets</button>
-      <h3>Display</h3><label>Portfolio currency <select id="currency"><option>USD</option><option>EUR</option></select></label>
+      <h3 tabindex="-1" id="pref-title">Display</h3><label>Portfolio currency <select id="currency"><option>USD</option><option>EUR</option></select></label>
       <label>Report times <select id="timezone"><option>UTC</option><option>Local</option></select></label>
       <label>Theme <select id="theme"><option>Dark</option><option>Light</option></select></label>
       <p id="changes"></p><button id="my-export">Export device data</button><button id="erase">Clear device data</button>
     </section>
-    <a href="https://www.geckoterminal.com/" class="chart-credit" target="_blank" rel="noopener">Source: GeckoTerminal</a><p id="profile-status" role="status"></p>
+    <a href="https://www.geckoterminal.com/" class="chart-credit" target="_blank" rel="noopener">Source: GeckoTerminal</a>
   </dialog>
+  <dialog id="clear-data" aria-labelledby="clear-title" aria-describedby="clear-desc"><h2 id="clear-title">Clear this device?</h2><p id="clear-desc">This removes your saved reports, display settings, recent quotes and local watchlist from this browser. Your wallet watchlist stays on the server.</p><form method="dialog"><button value="cancel" autofocus>Keep my data</button><button id="confirm-clear" value="erase">Clear device data</button></form></dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <div class="guide-head"><h2 id="guide-title">Read your first receipt</h2><form method="dialog"><button autofocus aria-label="Close guide">×</button></form></div>
     <ol><li><strong>Start with the example.</strong> The headline compares a token’s highest price in one minute with the amount people actually sold near that price.</li>
@@ -43,12 +46,12 @@
   <dialog id="market-browser" aria-labelledby="market-heading"><div class="guide-head"><h2 id="market-heading">Choose a market</h2><form method="dialog"><button aria-label="Close market browser">×</button></form></div>
       <aside class="market-desk" id="archive" aria-label="Choose a market">
       <form id="pool-form" novalidate>
-        <label for="pool">Explore a Solana market</label>
+        <label for="pool">Token or pool</label>
         <div class="form-row market-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>
           <input id="pool" name="pool" placeholder="Ticker, mint or pool address" spellcheck="false" autocomplete="off" required>
           <button type="submit" class="primary">Search</button>
         </div>
-        <details class="history-window"><summary>Choose a past date</summary><label class="date-row" for="end">End time (UTC)<input type="text" id="end" placeholder="YYYY-MM-DD HH:MM" maxlength="16" autocomplete="off" spellcheck="false"></label></details>
+        <details class="history-window"><summary>Historical search</summary><label class="date-row" for="end">End time (UTC)<input type="text" id="end" placeholder="YYYY-MM-DD HH:MM" maxlength="16" autocomplete="off" spellcheck="false"></label><button type="button" id="clear-date">Use latest data</button></details>
         <p id="status" role="status" hidden></p><button id="retry-market" type="button" hidden>Retry request</button><div id="markets" class="market-results"></div>
       </form>
       <div class="saved">
@@ -63,10 +66,9 @@
     </section>
   </dialog>
   <main class="shell">
-    <div class="market-wire" aria-label="Trending Solana pools"><button type="button" id="wire-all">Trending · 24h</button><div id="wire-quotes"></div><a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal ↗</a></div>
+    <div class="market-wire" aria-label="Trending Solana pools"><button type="button" id="wire-all">Trending · 24h</button><div id="wire-quotes"></div><button id="wire-next" aria-label="Scroll trending markets" hidden>›</button><a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">GeckoTerminal ↗</a></div>
     <p id="offline" role="status" hidden>Offline. Showing the last loaded data.</p>
     <div id="alerts" role="status" hidden></div>
-    <div class="daily"><button id="today">Inspect today’s top trending pool</button><span id="today-note" role="status">Waiting for trending data…</span><a class="desk-link" href="/scanner">Scan 12 pools ↗</a></div>
     <div id="tour-step" hidden><span id="tour-text"></span><button id="advance">Next</button><button id="end-tour">End tour</button></div>
     <div class="desk-heading">
       <div><p class="kicker" id="case-stamp">SOLANA / PRICE ANALYSIS</p><h1><span id="move-title">How much sold near the high?</span> <span id="sale-title"></span></h1><p id="case-context">See the trades behind a one-minute high.</p></div>
@@ -74,28 +76,29 @@
     </div>
     <div id="reading-pool" role="status">Loading candles and trade evidence…<div></div></div>
     <section id="workspace" aria-label="Pool analysis" hidden>
-<div id="pool-context" aria-live="polite"></div><div class="work-grid">
+<div class="work-grid">
         <section class="chart-card" aria-label="Pool price chart">
           <header class="chart-header">
             <div>
               <p class="eyebrow" id="mode"></p>
-              <h2 id="pair"></h2>
+              <div class="token-head"><h2 id="pair"></h2><details id="pair-detail"><summary aria-label="Token and pool addresses" title="Token and pool addresses"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H3V3h12v2"/></svg></summary><div><strong>Token mint</strong><code id="token-address"></code><button id="copy-mint">Copy token address</button><strong>Liquidity pool</strong><code id="pool-address"></code></div></details></div>
               <div id="window" class="muted chart-window"></div>
             </div>
             <div class="pool-actions"><button type="button" id="latest" hidden>Latest minute</button><a id="source-pool" class="pool-link" target="_blank" rel="noopener">View pool ↗</a></div>
           </header>
-          <div class="chart-tools"><div class="view-switch" role="group" aria-label="Price chart view"><button type="button" id="executions" aria-pressed="true">Trades · 60s</button><button type="button" id="candles" aria-pressed="false" title="1-minute candles">1m</button><button type="button" id="five" aria-pressed="false" title="5-minute candles">5m</button><button id="fifteen" aria-pressed="false">15m</button><button id="hourly" aria-pressed="false">1h</button></div><div class="price-legend" id="price-key"></div></div>
+          <div class="chart-tools"><div class="view-switch" role="group" aria-label="Price chart view"><button type="button" id="executions" aria-pressed="true">Trades · 60s</button><button type="button" id="candles" aria-pressed="false" title="1-minute candles">1m</button><button type="button" id="five" aria-pressed="false" title="5-minute candles">5m</button><button id="fifteen" title="15-minute candles" aria-pressed="false">15m</button><button id="hourly" title="Hourly candles" aria-pressed="false">60m</button></div><div class="price-legend" id="price-key"></div></div>
+          <div class="plot-stage" data-plot="price-chart"><canvas tabindex="0" id="price-chart" aria-describedby="plot-help" role="img"></canvas><i class="scan-line" hidden></i><i class="scan-level" hidden></i><div class="plot-tip" hidden role="status"></div></div>
+          <a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">Source: GeckoTerminal</a><p id="chart-note"></p><details class="gesture-guide"><summary>Chart controls</summary><p id="plot-help">Hover, touch or use the arrow keys to inspect prices.</p></details>
+          <div id="chart-deck-note" hidden></div><div class="chart-deck"><button id="chart-play" type="button" aria-pressed="false">Replay</button><output id="replay-time">60s</output><input aria-label="Chart replay position" id="chart-time" min="0" max="60" value="60" type="range"><button id="full-view" aria-pressed="false">Expand</button></div>
           <div class="period" aria-label="Candle history" role="group">
-            <span>History</span><button id="earlier" aria-label="Previous time window">‹</button>
+            <span>Window</span><button id="earlier" aria-label="Previous time window">‹</button>
             <button data-period="60">1h</button><button data-period="360">6h</button><button data-period="720">12h</button>
             <button id="later" aria-label="Next time window">›</button>
             <button id="return-case" hidden>Back to example</button>
           </div>
           <p id="history-note" role="status"></p>
           <details id="life"><summary>Daily chart &amp; launch history</summary><p id="life-info" role="status"></p><canvas id="life-chart" role="img" aria-label="Daily closing prices on a logarithmic scale"></canvas><div class="data-tools"><label>Trading day UTC<select id="day"></select></label><label>Session UTC<select id="half"><option value="12">00:00 to noon</option><option value="24">Noon to midnight</option></select></label><button id="session">Inspect 12 hours</button><button id="launch">First 12 hours</button></div></details>
-          <div class="price-instruments"><button type="button" id="fit-price">Reset axes</button><details class="plot-sizing" data-target="price-chart"><summary><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h7m5 0h4M4 16h3m5 0h8"/><circle cx="13.5" cy="8" r="2.5"/><circle cx="9.5" cy="16" r="2.5"/></svg>Adjust layout</summary><div class="size-fields"><label>Width <output>100%</output><input aria-label="Price chart width" type="range" min="55" max="100" step="5" value="100" data-dimension="width"></label><label>Height <output>100%</output><input aria-label="Price chart height" type="range" min="75" max="200" step="5" value="100" data-dimension="height"></label><button type="button">Reset size</button></div></details></div>
-          <div class="plot-stage" data-plot="price-chart"><canvas tabindex="0" id="price-chart" aria-describedby="plot-help" role="img"></canvas><i class="scan-line" hidden></i><i class="scan-level" hidden></i><div class="plot-tip" hidden role="status"></div></div>
-          <a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">Source: GeckoTerminal</a><p id="chart-note"></p><details class="gesture-guide"><summary>Chart controls</summary><p id="plot-help">Hover, touch or use the arrow keys to inspect prices.</p></details>
+          <div class="price-instruments"><a href="#tape-title" class="trade-link">Trade tape ↓</a><button type="button" id="fit-price">Reset axes</button><details class="plot-sizing" data-target="price-chart"><summary><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h7m5 0h4M4 16h3m5 0h8"/><circle cx="13.5" cy="8" r="2.5"/><circle cx="9.5" cy="16" r="2.5"/></svg>Adjust layout</summary><div class="size-fields"><label>Width <output>100%</output><input aria-label="Price chart width" type="range" min="55" max="100" step="5" value="100" data-dimension="width"></label><label>Height <output>100%</output><input aria-label="Price chart height" type="range" min="75" max="200" step="5" value="100" data-dimension="height"></label><button type="button">Reset size</button></div></details></div>
           <div class="picker">
             <label for="minute">Minute to inspect</label>
             <div class="minute-dial"><button id="prev-minute" type="button" aria-label="Previous recorded minute">‹</button><select id="minute"></select><button id="next-minute" type="button" aria-label="Next recorded minute">›</button></div>
@@ -104,7 +107,7 @@
         </section>
         <section class="receipt" aria-labelledby="receipt-title">
           <header class="receipt-header">
-            <h2 id="receipt-title">Peak analysis</h2>
+            <h2 id="receipt-title">Peak receipt</h2>
             <span id="minute-label"></span>
           </header>
           <div class="receipt-body">
@@ -121,8 +124,9 @@
             <label class="band-label" for="band">Count sales within <strong id="band-value">5% below high</strong></label>
             <div id="presets" role="group" aria-label="Price band presets"><button>1%</button><button>5%</button><button>10%</button><button>20%</button></div>
             <input id="band" aria-describedby="band-help floor" type="range" min="1" max="25" value="5"><div class="ruler-labels" aria-hidden="true"><span>1%</span><span>13%</span><span>25%</span></div>
-            <p id="band-help">Each preset shows the share of sales captured by that cutoff.</p><div id="floor"></div>
-            <p id="confidence"></p><a href="/method">Calculation &amp; limits ↗</a><p id="coverage" class="muted"></p><button id="retry-trades" type="button" hidden>Reload this minute</button>
+            <p id="band-help">Under each cutoff you’ll see the share of sell volume it includes.</p><div id="floor"></div>
+            <details id="score-panel"><summary><span>Peak Score</span><strong id="score-value">N/A</strong></summary><div id="score-track"><i></i></div><p id="score-note"></p><small>Near-high sell share × 50, plus up to 25 points for distinct transactions (1 to 10) and 25 for distribution (largest share from 100% to 10%). Rounded to whole points. No qualifying sales score zero. This describes recorded sells only. It does not measure liquidity or predict returns.</small></details>
+            <p id="coverage" class="muted"></p><details class="proof"><summary>Coverage &amp; method</summary><p id="confidence"></p><a href="/method">Read the calculation</a></details><button id="retry-trades" type="button" hidden>Reload this minute</button>
             <div class="receipt-actions">
               <button id="save-report">Save report</button><button id="brief-copy" type="button">Copy summary</button><button id="export" class="primary" type="button">Save PNG</button>
               <button id="watch" type="button">Watch market</button>
@@ -132,8 +136,10 @@
           </div>
         </section>
       </div>
+      <h2 class="now-title">Current pool data</h2>
+      <div id="pool-context" aria-live="polite"></div>
       <section id="autopsy" class="audit-panel" aria-labelledby="audit-title">
-        <div class="audit-head"><div><p class="eyebrow">EXECUTION EVIDENCE</p><h2 id="audit-title">Peak autopsy</h2></div><button id="studio">Share studio</button></div>
+        <div class="audit-head"><div><p class="eyebrow">TRADE EVIDENCE</p><h2 id="audit-title">Execution breakdown</h2></div><button id="studio">Share studio</button></div>
         <p id="audit-finding"></p><div id="fingerprint" role="img" aria-label="Qualifying sell volume by second"></div>
         <div class="audit-scale"><span>0s</span><span>Near-high sale volume by second</span><span>60s</span></div>
         <p id="sensitivity"></p><h3>Where did the price close?</h3>
@@ -156,8 +162,8 @@
         </header>
         <details class="plot-sizing" data-target="tape-chart"><summary><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h7m5 0h4M4 16h3m5 0h8"/><circle cx="13.5" cy="8" r="2.5"/><circle cx="9.5" cy="16" r="2.5"/></svg>Adjust layout</summary><div class="size-fields"><label>Width <output>100%</output><input aria-label="Trade activity width" type="range" min="55" max="100" step="5" value="100" data-dimension="width"></label><label>Height <output>100%</output><input aria-label="Trade activity height" type="range" min="75" max="200" step="5" value="100" data-dimension="height"></label><button type="button">Reset size</button></div></details>
           <div class="plot-stage" data-plot="tape-chart"><canvas tabindex="0" id="tape-chart" role="img" aria-label="Swaps by second, buy above sell. Move across the tape to inspect each second."></canvas><i class="scan-line" hidden></i><i class="scan-level" hidden></i><div class="plot-tip" hidden role="status"></div></div>
-        <a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">Source: GeckoTerminal</a><div id="running" class="credit"></div><div class="replay"><select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="10">10×</option></select><button id="play" type="button">Replay minute</button><label for="second">Replay position</label><input id="second" type="range" min="0" max="60" value="60"><output for="second" id="position">60 / 60 s</output></div>
-        <button id="clear-sale-range" type="button" hidden></button><div class="table-toolbar"><button id="download-trades">Export CSV ↓</button>
+        <a class="chart-credit" href="https://www.geckoterminal.com/" target="_blank" rel="noopener">Source: GeckoTerminal</a><div id="running" class="credit"></div><div class="replay"><select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="5" selected>5×</option><option value="10">10×</option><option value="30">30×</option></select><button id="play" type="button">Replay minute</button><label for="second">Replay position</label><input id="second" type="range" min="0" max="60" value="60"><output for="second" id="position">60 / 60 s</output></div>
+        <button id="clear-sale-range" type="button" hidden></button><div class="table-toolbar"><button id="download-trades">Export CSV</button>
           <p id="table-count" class="muted"></p>
           <fieldset id="sort"><legend>Order trades</legend><label><input type="radio" name="trade-order" value="size" checked><span>Largest swap</span></label><label><input type="radio" name="trade-order" value="time"><span>Earliest</span></label><label><input type="radio" name="trade-order" value="price"><span>Highest price</span></label></fieldset><label><input id="near-only" type="checkbox" checked> Only sales near the high</label>
         </div>
@@ -170,6 +176,8 @@
         <button id="more" class="more" type="button" hidden>Show more swaps</button>
       </section>
     </section>
+    <div id="brief-holder"></div>
+    <div class="daily"><button id="today">Inspect the top pool</button><span id="today-note" role="status">Waiting for trending data…</span><a class="desk-link" href="/scanner">Scan 12 pools ↗</a></div>
     <a class="edition-strip" href="/weekly"><strong>Weekly rotation</strong><span id="weekly-preview">Read the sector report</span><b aria-hidden="true">↗</b></a>
     <details class="method" id="method">
       <summary>How the receipt is calculated</summary>
@@ -178,6 +186,6 @@
       <p>Saved cases use timestamped snapshots. Live receipts query CoinGecko Onchain OHLCV and paginated trade history. <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">Source: GeckoTerminal</a>.</p>
     </details>
   </main>
-  <footer class="shell footer">Peak Receipt <a href="/method">Method</a><a href="/status">API status</a><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a><a class="track-link" href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data" target="_blank" rel="noopener">Long Tail · Analytics, Data &amp; Media ↗</a></footer>
+  <footer class="shell footer"><a class="brand" href="/"><svg class="peak-mark" width="38" height="32" fill="none" viewBox="0 0 42 32" aria-hidden="true"><path fill="currentColor" d="M1 28 15 5h7L8 28zM12 28 27 3h7L19 28z"/><path fill="var(--trace)" d="m23 28 10-17 8 17h-7l-2-5-2.8 5Z"/></svg>Peak Receipt</a> <a href="/method">Method</a><a href="/status">API status</a><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a><a class="track-link" href="https://superteam.fun/earn/listing/long-tail-analytics-data-and-media-with-coingecko-data" target="_blank" rel="noopener">Long Tail · Analytics, Data &amp; Media ↗</a></footer>
 </body>
 </html>

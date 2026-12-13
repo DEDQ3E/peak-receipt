@@ -53,6 +53,8 @@ const base='http://127.0.0.1:'+server.address().port;
     await page.selectOption('#theme','Light');
     await audit('light profile');
     await page.keyboard.press('Escape');
+    // Wait for the drawer to actually leave the top layer before scanning the home surface.
+    await page.waitForSelector('#profile',{state:'hidden',timeout:1200});
     await audit('light home');
     await click('#profile-open');
     await page.selectOption('#theme','Dark');

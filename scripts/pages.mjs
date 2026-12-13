@@ -1,7 +1,8 @@
 import {mkdir,cp,readFile,writeFile} from 'node:fs/promises';
 const out='pages-dist/';
 await mkdir(out+'fonts',{recursive:true});
-for(const f of ['style.css','desk.css','charts.js','analysis.js','evidence.js','radar.js','study.json'])await cp('public/'+f,out+f);
+await cp('public/marks',out+'marks',{recursive:true});
+for(const f of ['terminal.css','metrics.js','brief.js','buttons.js','identity.js','catalog.js','style.css','desk.css','charts.js','analysis.js','evidence.js','radar.js','study.json'])await cp('public/'+f,out+f);
 for(const [family,weight] of [['sans',400],['sans',600],['mono',400]]){
   const name='ibm-plex-'+family+'-latin-'+weight+'-normal.woff2';
   await cp('node_modules/@fontsource/ibm-plex-'+family+'/files/'+name,out+'fonts/'+name);

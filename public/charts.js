@@ -1,6 +1,7 @@
 import { MINUTE } from './analysis.js';
 
-const axisFont = '12px Consolas, monospace';
+const lightMode=()=>typeof document!=='undefined'&&document.documentElement.classList.contains('light');
+const axisFont = '12px PlexMono, Consolas, monospace';
 const utc = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
 export const shortTime = timestamp => utc.format(timestamp * 1000);
 
@@ -103,40 +104,65 @@ export function drawPrice(ctx, width, height, series, candle, band, trades, wind
   const axis = priceAxis(priceLow,priceLow+priceSpan);
   ctx.font = axisFont;
   const left = Math.max(42, ...axis.ticks.map(t => ctx.measureText(axis.label(t)).width + 13));
-  const right = width - 18, top = 27, bottom = height - 31;
+  const right = width - 18, top = 28, bottom = height - 31;
+  const volumeHeight=height>=230?Math.round(Math.min(52,height*.14)):0;
+  const floorY=bottom-volumeHeight;
+  const light=lightMode();
+  const axisInk=light?'#364e60':'#a9becc',gridInk=light?'#cfdce3':'#23323e';
+  const up=light?'#00715e':'#55dbb4',down=light?'#bb412c':'#ff896c';
   const origin = windowMode ? Math.floor(series.start/interval)*interval : candle[0];
   const duration = windowMode ? Math.ceil(series.end/interval)*interval-origin : MINUTE;
   const start = origin+duration*view.x, end = start+duration*view.w;
   const x = t => left + (t - start) / (end - start) * (right - left);
-  const y = v => bottom - (v-priceLow)/priceSpan * (bottom-top);
+  const y = v => floorY - (v-priceLow)/priceSpan * (floorY-top);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#cbc9d4';
+  ctx.fillStyle = axisInk;
   ctx.fillText(axis.unit, 0, 10);
   for (const tick of axis.ticks) {
     const py = y(tick * axis.scale);
-    if (py < top-.01 || py > bottom+.01) continue;
-    line(ctx, '#363845', left, py, right, py);
+    if (py < top-.01 || py > floorY+.01) continue;
+    line(ctx, gridInk, left, py, right, py);
     ctx.textAlign = 'right';
     ctx.fillText(axis.label(tick), left - 9, py);
   }
-  ctx.save(); ctx.beginPath(); ctx.rect(left,top,right-left,bottom-top); ctx.clip();
-  ctx.fillStyle = '#56e4c126';
+  let marker;
+  const timeline=windowMode?null:secondBins(trades,candle[0]);
+  const bars=windowMode?rows.map(r=>[r[0]+interval/2,r[5],r[4]>=r[1]]):timeline.map(b=>[candle[0]+b.second+.5,b.buy+b.sell,b.buy>=b.sell]);
+  const visible=bars.filter(([t])=>t>=start&&t<end);
+  if(volumeHeight){
+    const peak=Math.max(0,...visible.map(r=>r[1]));
+    const barWidth=Math.min(32,Math.max(1,(right-left)/(end-start)*(windowMode?interval:1)*.7));
+    ctx.save();ctx.beginPath();ctx.rect(left,floorY,right-left,volumeHeight);ctx.clip();
+    if(peak>0)for(const [t,value,positive] of visible){
+      if(!value)continue;
+      ctx.fillStyle=(positive?up:down)+'99';
+      ctx.fillRect(x(t)-barWidth/2,bottom,barWidth,-Math.max(1,value/peak*(volumeHeight-7)));
+    }
+    ctx.restore();ctx.fillStyle=axisInk;ctx.textAlign='right';ctx.fillText('VOL',left-8,bottom-10);
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(left,top,right-left,floorY-top); ctx.clip();
+  ctx.fillStyle = light?'#0067511a':'#56e4c126';
   ctx.fillRect(left, y(candle[2]), right - left, y(floor) - y(candle[2]));
   ctx.setLineDash([4,4]);
-  line(ctx, '#56e4c1', left, y(floor), right, y(floor));
+  line(ctx, up, left, y(floor), right, y(floor));
   ctx.setLineDash([]);
   if (windowMode) {
     const cell = x(start + interval) - left;
     const body = Math.max(.5, Math.min(32, cell * .7));
     for (const [t, open, hi, lo, close] of rows) {
       const px = x(t + interval / 2);
-      const color = t <= candle[0] && candle[0] < t+interval ? '#ff997e' : '#a9afd9';
+      const color = close>=open?up:down;
+      if(t<=candle[0]&&candle[0]<t+interval){
+        ctx.fillStyle=light?'#3856891c':'#b1ceff1c';
+        ctx.fillRect(px-cell/2,top,cell,floorY-top);
+        line(ctx,axisInk,px-4,top+2,px+4,top+2,3);
+      }
       line(ctx, color, px, y(hi), px, y(lo), 1.5);
       ctx.fillStyle = color;
       ctx.fillRect(px - body / 2, Math.min(y(open),y(close)), body, Math.max(2, Math.abs(y(open)-y(close))));
     }
   } else {
-    const bins = secondBins(trades, candle[0]);
+    const bins = timeline;
     const fill = ctx.createLinearGradient(0,top,0,bottom);
     fill.addColorStop(0,'#ff917461');
     fill.addColorStop(1,'#ff985d06');
@@ -147,45 +173,57 @@ export function drawPrice(ctx, width, height, series, candle, band, trades, wind
       const first = observed[0], last = observed.at(-1);
       // One fill across the observed span. Dashed connectors mark unobserved intervals.
       ctx.beginPath();
-      ctx.moveTo(px(first), bottom);
+      ctx.moveTo(px(first), floorY);
       for (const bin of observed) ctx.lineTo(px(bin), py(bin));
-      ctx.lineTo(px(last), bottom);
+      ctx.lineTo(px(last), floorY);
       ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
       for (let i = 1; i < observed.length; i++) {
         const previous = observed[i-1], current = observed[i];
         const gap = current.second > previous.second + 1;
         ctx.setLineDash(gap ? [5,3] : []);
-        line(ctx, gap ? '#e5a984' : '#ff997e', px(previous), py(previous), px(current), py(current), gap ? 1.65 : 2.4);
+        line(ctx, gap ? axisInk : down, px(previous), py(previous), px(current), py(current), gap ? 1.65 : 2.4);
       }
       ctx.setLineDash([]);
       for (const bin of observed) {
-        line(ctx,'#c3bee8',px(bin),y(bin.prices[0]),px(bin),y(bin.prices.at(-1)));
-        line(ctx,'#ffc399',px(bin)-2,py(bin),px(bin)+2,py(bin),2.5);
+        line(ctx,light?'#665aa3':'#b1b8ea',px(bin),y(bin.prices[0]),px(bin),y(bin.prices.at(-1)));
+        line(ctx,down,px(bin)-2,py(bin),px(bin)+2,py(bin),2.5);
       }
       ctx.font = axisFont;
-      ctx.fillStyle = '#b7b7c8';
+      if(px(last)>=left&&px(last)<=right&&py(last)>=top&&py(last)<=floorY)marker=[px(last),py(last)];
+      ctx.fillStyle = axisInk;
       for (const [from,to] of [[left,px(first)], [px(last),right]]) {
         if (to-from > ctx.measureText('No swaps').width+20) {
           ctx.textAlign = 'center';
-          ctx.fillText('No swaps',(from+to)/2,bottom-12);
+          ctx.fillText('No swaps',(from+to)/2,floorY-12);
         }
       }
     }
   }
   ctx.restore();
+  if(marker){
+    ctx.save();ctx.beginPath();ctx.arc(...marker,3.5,0,Math.PI*2);ctx.fillStyle=down;ctx.fill();
+    ctx.beginPath();ctx.arc(...marker,6,0,Math.PI*2);ctx.strokeStyle=down+'88';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  }
   const maxTicks = Math.max(2,Math.floor((right-left)/75));
   const steps = windowMode ? [60,120,300,600,900,1800,3600] : [1,2,5,10,15,30,60];
   const step = steps.find(s => s >= (end-start)/maxTicks) || steps.at(-1);
-  ctx.fillStyle = '#c9c6d2';
+  ctx.fillStyle = axisInk;
+  ctx.textAlign='right';
+  const latest=windowMode?rows.filter(r=>r[0]<end&&r[0]+interval>start).at(-1)?.[4]:timeline.filter(r=>r.median!==null&&candle[0]+r.second+.5>=start&&candle[0]+r.second+.5<end).at(-1)?.median;
+  if(latest!=null){
+    const tag=(windowMode?'Close ':'Median ')+price(latest);
+    if(ctx.measureText(tag).width<right-left-4)ctx.fillText(tag,right,10);
+  }
   for(let t=Math.ceil(start/step)*step;t<=end;t+=step){
     ctx.textAlign = 'center';
     ctx.fillText(windowMode ? shortTime(t) : (t-origin)+'s',Math.max(left+14,Math.min(right-14,x(t))),bottom+18);
   }
   ctx.textAlign = 'left';
-  return {left,right,top,bottom,start,end,y,rows,duration};
+  return {left,right,top,bottom,floorY,start,end,y,rows,duration};
 }
 
 export function drawTape(ctx, width, height, minute, trades, near, clear = true, elapsed = MINUTE) {
+  const light=!clear||lightMode();
   if (clear) ctx.clearRect(0, 0, width, height);
   const left = 44;
   const right = Math.max(left + 8, width - 18);
@@ -195,33 +233,33 @@ export function drawTape(ctx, width, height, minute, trades, near, clear = true,
   ctx.font = axisFont;
   ctx.textBaseline = 'middle';
   for (const [side, lane] of [['buy',height*.28],['sell',height*.60]]) {
-    ctx.fillStyle = clear ? '#c9c6d2' : '#565766';
+    ctx.fillStyle = light?'#364e60':'#a9becc';
     ctx.fillText(side.toUpperCase(),3,lane);
     for (const bin of bins) {
       const px = left + bin.second * cell;
       const visible = bin.second < elapsed && bin[side === 'buy' ? 'buys' : 'sells'] > 0;
       const intensity = Math.sqrt(bin[side]/max);
-      const color = side === 'buy' ? '151,174,255' : '255,152,99';
-      ctx.fillStyle = visible ? 'rgba('+color+','+(.32+.68*intensity)+')' : clear ? '#282c3a' : '#d7ceb9';
+      const color = light?(side==='buy'?'36,79,190':'190,65,21'):(side==='buy'?'151,174,255':'255,152,99');
+      ctx.fillStyle = visible ? 'rgba('+color+','+(.32+.68*intensity)+')' : light?'#e1e9ee':'#262f3f';
       ctx.fillRect(px,lane-13,Math.max(.5,cell-1),26);
       if (visible && side === 'sell' && bin.near) {
-        ctx.fillStyle = clear ? '#fff1cb' : '#483135';
+        ctx.fillStyle = light?'#541e13':'#fff1cb';
         ctx.fillRect(px,lane+8,Math.max(.5,cell-1),4);
       }
     }
   }
   if (elapsed < MINUTE) {
     const px = left + elapsed*cell;
-    line(ctx,'#ffd3a6',px,height*.12,px,height*.75);
+    line(ctx,light?'#863608':'#ffd3a6',px,height*.12,px,height*.75);
   }
-  ctx.fillStyle = clear ? '#c9c6d2' : '#565766';
+  ctx.fillStyle = light?'#364e60':'#a9becc';
   for (let i = 0; i <= 4; i++) {
     const x = left + (right - left) * i / 4;
     ctx.fillText(i === 4 ? '+60s' : ':' + String(i * 15).padStart(2, '0'), x - (i === 4 ? 25 : 10), height - 13);
   }
 }
 
-export function drawReceiptCard(ctx, { series, candle, coverage, result, band, sourceUrl }) {
+export function drawReceiptCard(ctx, { series, candle, coverage, result, band, sourceUrl, logo = null }) {
   ctx.fillStyle = '#e3edf2';
   ctx.fillRect(0, 0, 1200, 630);
   ctx.fillStyle = '#171922';
@@ -231,7 +269,10 @@ export function drawReceiptCard(ctx, { series, candle, coverage, result, band, s
   ctx.fillText('PEAK RECEIPT / SOLANA', 42, 44);
   ctx.fillStyle = '#171922';
   ctx.font = 'bold 42px sans-serif';
-  ctx.fillText(series.symbol + ' / ' + series.quote, 42, 130, 1100);
+  if(logo){
+    ctx.save();ctx.beginPath();ctx.arc(67,114,25,0,Math.PI*2);ctx.clip();ctx.drawImage(logo,42,89,50,50);ctx.restore();
+  }
+  ctx.fillText(series.symbol + ' / ' + series.quote, logo?106:42, 130, logo?1036:1100);
   ctx.font = '21px monospace';
   ctx.fillText(utcMinute(candle[0]) + '  ·  1-minute candle', 42, 169);
   ctx.font = 'bold 76px sans-serif';
@@ -259,7 +300,7 @@ export function drawFlow(canvas, trades, minute) {
   const extent = center-27;
   for (const side of ['buy','sell']) {
     const sign = side === 'buy' ? -1 : 1;
-    const color = side === 'buy' ? '#9aafff' : '#ffa46e';
+    const color = lightMode()?(side==='buy'?'#3058af':'#b74216'):(side==='buy'?'#9aafff':'#ffa46e');
     const gradient = ctx.createLinearGradient(0,center,0,center+sign*extent);
     gradient.addColorStop(0,color+'17'); gradient.addColorStop(1,color+'b5');
     ctx.beginPath(); ctx.moveTo(left,center);
@@ -273,7 +314,7 @@ export function drawFlow(canvas, trades, minute) {
   }
   line(ctx,'#626371',left,center,right,center);
   ctx.font = axisFont;
-  ctx.fillStyle = '#c9c6d2';
+  ctx.fillStyle = lightMode()?'#364e60':'#a9becc';
   ctx.fillText('BUY',left,16);
   ctx.fillText('SELL',left,height-9);
   ctx.textAlign = 'right';

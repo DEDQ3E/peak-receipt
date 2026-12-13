@@ -10,13 +10,23 @@ Peak Receipt checks how much was sold near a one-minute price high in a single S
 
 Market writers can investigate a single spike or open **Weekly rotation** for a publishable seven-day comparison. The weekly edition ranks three groups in a fixed six-token basket by change in share of circulating market cap. Expand a group for the daily trend and individual contributions. Copy a brief or four-post thread, download the PNG or embed the rolling edition. The dated link preserves the observation window. For links that readers can open, use the public deployment origin.
 
-[Watch the 75-second captioned walkthrough](docs/demo.mp4)
+[Watch the 104-second captioned walkthrough](docs/demo.mp4)
 
 ![Live market desk and an archived investigation](docs/market-desk.png)
 ![Observed executions and their price-band receipt](docs/trade-receipt.png)
 ![Weekly edition with the leading sector expanded](docs/weekly-rotation.png)
 
 ![Follow-up prices at four horizons](docs/research.png)
+
+## Reading a spike
+
+Start with the $SAD minute and open Peak Score. One transaction accounted for all near-high volume in the selected minute. Switch to Pistacio with the same 5% band. Expand the chart to scrub the tape or replay at 1×, 5×, 10× or 30×. The chart and trade table follow the playhead. The headline describes the full minute.
+
+Peak Score is a descriptive heuristic. With full coverage and nonzero sell volume, give 50 points times the near-high share, up to 25 points for transaction breadth and up to 25 for volume dispersion. Breadth is capped at ten transactions. Dispersion reaches its ceiling when no transaction accounts for more than 10%. One transaction gets no points for either component. No qualifying sales score zero. Counts are transactions, not unique traders. No current liquidity data or future price enters this score. The implementation is in `public/metrics.js`.
+
+Open `/scanner?brief=1` to generate the last completed UTC day from five-minute candles for up to twelve currently trending Solana pools. The report is cached in process until the UTC date changes. Restarting the process may change the pool list. This costs up to 13 calls before retries. It produces a downloadable text report and a copyable summary. The scanner itself compares one-minute spikes over the last closed hour. The +15m window uses only exact closing observations.
+
+Images in `public/marks` are linked to mint addresses and DEX identifiers in `public/catalog.js`. Pool identities and token artwork come from CoinGecko and GeckoTerminal. Exchange logos come from DefiLlama. The individual source URLs are included in the catalog. Logos belong to their respective owners. Rebuild with `node --env-file-if-exists=.env scripts/marks.mjs` after regenerating the study. Live searches use the base token included with the pool response. The UI shows an initial for a missing image.
 
 ## How much of a spike lasted?
 
@@ -97,9 +107,14 @@ The Render blueprint uses the free Docker service and RENDER_EXTERNAL_URL. Enter
 
 ## Checks
 
+With the app running locally, set QA_ORIGIN to its URL and run `node scripts/terminal.mjs`. This extra browser check requires live CoinGecko access. It covers the daily brief, downloads, search identities, replay, chart expansion, the study ranking and filter reset. The fixture suite below works without live API credentials.
+
+
 Run npm ci in a Git clone. Install Chrome on Windows or run npx playwright install --with-deps chromium on Linux. Run npm run verify for ESLint, JS type checks on the calculation and data modules, production staging, pattern-based secret checks on files and reachable Git history, Node tests and fixture-based Playwright with axe. Run npm run verify:live with credentials and PUBLIC_URL set to the HTTPS deployment. Without PUBLIC_URL the local live checks run first and the command exits with code 2. See [the demo script](docs/story.md).
 
 Run `node --test` or `npm test` to check price-band arithmetic, timestamps, data normalization and pagination, both snapshots, and the HTTP entry points.
+
+Run `npm run verify:controls` for the detailed interaction audit. Chrome exercises the market desk, keyboard search, alerts, profile, simulated wallet, scanner, research and publication controls using test data. The row test then expands and collapses every study entry in both the server and static editions. Reports in `dist/ui-checks/` group repeated controls by action. Set `QA_OUT` to keep reports outside the build folder. This test uses an ephemeral signing key and requires no wallet extension.
 
 ## Wallet profile and watched markets
 

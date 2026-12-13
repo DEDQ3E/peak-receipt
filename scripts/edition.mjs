@@ -2,11 +2,11 @@ import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',woff2:'font/woff2'};
+const mime={png:'image/png',webp:'image/webp',jpg:'image/jpeg',html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',woff2:'font/woff2'};
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   if(path==='/favicon.ico'){res.writeHead(204);return res.end();}
-  if(!/^\/peak-receipt\/(fonts\/)?[a-z0-9.-]*$/.test(path)){res.writeHead(404);return res.end();}
+  if(!/^\/peak-receipt\/(fonts\/)?[a-z0-9.-]*$/.test(path)&&!/^\/peak-receipt\/marks\/[a-zA-Z0-9]{3,48}\.(?:webp|png|jpg)$/.test(path)){res.writeHead(404);return res.end();}
   try{
     const file=path.slice('/peak-receipt/'.length)||'index.html';
     const bytes=await readFile('pages-dist/'+file);
@@ -25,6 +25,7 @@ try{
     await p.goto(base,{waitUntil:'networkidle'});
     await p.waitForSelector('#results a',{timeout:9000});
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.waitForSelector('#results a .token-mark img');
     console.log(width,await p.innerText('#summary'));
     const partialRows=p.locator('#results tr').filter({hasText:'Partial'});
     assert.ok(await partialRows.count()>0,'Archive must label truncated observations');
