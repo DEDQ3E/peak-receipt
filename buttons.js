@@ -20,12 +20,10 @@ const paths={
   copy:'M9 9h11v12H9zM5 16H3V3h11v2',
   share:'M12 14V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2',
   pin:'m10 5 9 9m-6-12 9 9m-10-7-6 7H3l10 10v-3l7-6M3 21l5-5',
-  scan:'M4 19V9m5 10V4m5 15v-7m5 7V7',
-  book:'M4 4h6l2 2 2-2h6v15h-6l-2 2-2-2H4zM12 6v15',
   reset:'M4 11a8 8 0 1 1 2 7M4 5v6h6',
   wallet:'M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8m0 4h-5v4h5'
 };
-const names={'#copy-mint':'copy','#copy-wallet':'copy','#clear-date':'time','#example-wallet':'wallet','#more-assets':'plus','#my-export':'export','#erase':'bin','#logout':'exit','#import-device':'copy','#more':'plus','#latest':'time','#export':'image','#compare-market':'arrows','#return-case':'reset','#check':'reset','.weekly-page #theme':'theme','#copy':'copy','#thread':'pages','#link':'link','#image':'image','#embed':'embed','#reset-filters':'reset','#retry-trades':'reset','#retry-market':'reset','#watch':'star','#save-report':'save','#share-link':'link','#studio':'share','#pin':'pin','#peak':'target','#csv':'export','#copy-view':'link','#reload':'reset','#play':'play','#chart-play':'play','#full-view':'expand','#card-png':'export','#card-copy':'copy','#download-trades':'export','#fit-price':'reset','#login':'wallet','#brief-copy':'copy','nav a[href="/scanner"]':'scan','nav a[href="/research"]':'book'};
+const names={'#copy-mint':'copy','#copy-wallet':'copy','#clear-date':'time','#example-wallet':'wallet','#more-assets':'plus','#my-export':'export','#erase':'bin','#logout':'exit','#import-device':'copy','#more':'plus','#latest':'time','#export':'image','#compare-market':'arrows','#return-case':'reset','#check':'reset','.weekly-page #theme':'theme','#copy':'copy','#thread':'pages','#link':'link','#image':'image','#embed':'embed','#reset-filters':'reset','#retry-trades':'reset','#retry-market':'reset','#watch':'star','#save-report':'save','#share-link':'link','#studio':'share','#pin':'pin','#peak':'target','#csv':'export','#copy-view':'link','#reload':'reset','#play':'play','#chart-play':'play','#full-view':'expand','#card-png':'export','#card-copy':'copy','#download-trades':'export','#fit-price':'reset','#login':'wallet','#brief-copy':'copy'};
 for(const [q,kind] of Object.entries(names)){
   const el=document.querySelector(q);
   if(!el)continue;

@@ -42,9 +42,9 @@ function line(ctx, color, x1, y1, x2, y2, width = 1) {
   ctx.stroke();
 }
 
-export function priceAxis(low, high) {
+export function priceAxis(low, high, zoomed=false) {
   const scale = high < .001 ? 10 ** (3 * Math.floor(Math.log10(Math.max(high, 1e-18)) / 3)) : 1;
-  const span = Math.max(high - low, high * .015, 1e-18);
+  const span = Math.max(high - low, zoomed?0:high * .015, 1e-18);
   const target = span / scale / 3.5;
   const order = 10 ** Math.floor(Math.log10(target));
   const step = [1, 2, 2.5, 5, 10].find(n => n * order >= target) * order;
@@ -101,7 +101,7 @@ export function drawPrice(ctx, width, height, series, candle, band, trades, wind
   const base = priceAxis(low,high);
   const baseLow = base.min*base.scale, span = (base.max-base.min)*base.scale;
   const priceLow = baseLow+view.y*span, priceSpan = view.h*span;
-  const axis = priceAxis(priceLow,priceLow+priceSpan);
+  const axis = priceAxis(priceLow,priceLow+priceSpan,true);
   ctx.font = axisFont;
   const left = Math.max(42, ...axis.ticks.map(t => ctx.measureText(axis.label(t)).width + 13));
   const right = width - 18, top = 28, bottom = height - 31;
@@ -150,6 +150,7 @@ export function drawPrice(ctx, width, height, series, candle, band, trades, wind
     const cell = x(start + interval) - left;
     const body = Math.max(.5, Math.min(32, cell * .7));
     for (const [t, open, hi, lo, close] of rows) {
+        if(t+interval<start || t>end)continue;
       const px = x(t + interval / 2);
       const color = close>=open?up:down;
       if(t<=candle[0]&&candle[0]<t+interval){
@@ -205,7 +206,7 @@ export function drawPrice(ctx, width, height, series, candle, band, trades, wind
     ctx.beginPath();ctx.arc(...marker,6,0,Math.PI*2);ctx.strokeStyle=down+'88';ctx.lineWidth=1;ctx.stroke();ctx.restore();
   }
   const maxTicks = Math.max(2,Math.floor((right-left)/75));
-  const steps = windowMode ? [60,120,300,600,900,1800,3600] : [1,2,5,10,15,30,60];
+  const steps = windowMode ? [60,120,300,600,900,1800,3600,7200,14400,21600,43200] : [1,2,5,10,15,30,60];
   const step = steps.find(s => s >= (end-start)/maxTicks) || steps.at(-1);
   ctx.fillStyle = axisInk;
   ctx.textAlign='right';

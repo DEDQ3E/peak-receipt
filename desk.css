@@ -96,7 +96,6 @@ nav a,nav button{font-size:14px;padding-inline:5px}
 @media(max-width:760px){
  .masthead-inner nav :is(a,button){padding-inline:3px;font-size:14px}
  .masthead-inner nav .nav-icon{display:none}
- body:has(#workspace) .masthead-inner nav :is(a[href="#tape-title"],a[href="/weekly"]){display:none}
  .desk-heading{gap:12px;padding:14px 0}
  .chart-card .chart-header{gap:8px}
  .view-switch{display:grid;grid-template-columns:minmax(max-content,1fr) repeat(4,minmax(44px,1fr));width:100%;gap:0}
@@ -154,11 +153,8 @@ nav a,nav button{font-size:14px;padding-inline:5px}
 }
 
 @media(max-width:760px){
- body:has(.radar) .masthead-inner nav a[href="/method"]{display:none}
- body:has(.radar) .masthead-inner nav a{padding-inline:1px}
  .radar{padding-top:18px}
 }
 @media(max-width:355px){
- body:has(.radar) .masthead-inner nav a{font-size:12px}
 }
 #share-studio :is(button,select){min-height:44px;min-width:44px}
